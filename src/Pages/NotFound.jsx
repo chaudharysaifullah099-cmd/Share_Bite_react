@@ -1,17 +1,21 @@
-import { useNavigate } from 'react-router-dom'
+﻿import { useNavigate } from 'react-router-dom'
 
 function NotFound() {
   const navigate = useNavigate()
 
   return (
-    <div className="text-center py-5">
-      <h1 className="display-3 fw-bold">404</h1>
-      <h2 className="h4">Page Not Found</h2>
-      <p className="text-muted">The page you are looking for does not exist.</p>
-      <button className="btn btn-success" onClick={() => navigate('/')}>
-        Go to Home
-      </button>
-    </div>
+    <section className="page-section">
+      <div className="container">
+        <div className="empty-state mx-auto" style={{ maxWidth: 560 }}>
+          <p className="section-kicker mb-2">404</p>
+          <h1 className="display-5 fw-bold" style={{ color: '#183a2a' }}>Page not found</h1>
+          <p className="text-muted mb-4">The page you are looking for does not exist or may have moved.</p>
+          <button className="btn btn-brand" onClick={() => navigate('/')}>
+            Go to Home
+          </button>
+        </div>
+      </div>
+    </section>
   )
 }
 

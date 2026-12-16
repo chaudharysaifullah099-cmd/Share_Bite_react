@@ -1,13 +1,16 @@
-import { useState, useRef, useContext, useMemo } from 'react'
+﻿import { useState, useRef, useContext, useMemo } from 'react'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
-import { donations, categories } from '../Data/data'
+import { DonationsContext } from '../context/DonationsContext'
+import { categories } from '../Data/data'
+import Icon from '../components/Icon'
 
 function List() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const searchRef = useRef(null)
   const { savedIds, toggleSaved } = useContext(SavedContext)
+  const { donations } = useContext(DonationsContext)
 
   // useMemo: the list is re-calculated only when the search text or category changes.
   const filtered = useMemo(() => {
@@ -16,64 +19,90 @@ function List() {
       const matchesCategory = category === 'All' || item.category === category
       return matchesSearch && matchesCategory
     })
-  }, [search, category])
+  }, [search, category, donations])
 
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h3 mb-0">All donations</h1>
-        {/* useRef: puts the cursor in the search box, no page reload */}
-        <button
-          type="button"
-          className="btn btn-outline-success"
-          onClick={() => searchRef.current.focus()}
-        >
-          Go to Search
-        </button>
-      </div>
-
-      <div className="row g-3 mb-4">
-        <div className="col-12 col-md-8">
-          <input
-            ref={searchRef}
-            type="text"
-            className="form-control"
-            placeholder="Search donations..."
-            aria-label="Search donations"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      <section className="page-hero-sm">
+        <div className="container">
+          <span className="section-kicker">Browse food</span>
+          <h1 className="section-heading mb-2">Find fresh food near you</h1>
+          <p className="section-sub">Search active listings from donors across Karachi and request what your community needs.</p>
         </div>
-        <div className="col-12 col-md-4">
-          <select
-            className="form-select"
-            aria-label="Filter by category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="All">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+      </section>
 
-      {filtered.length === 0 ? (
-        <p className="text-muted">No donations found.</p>
-      ) : (
-        <div className="row g-4">
-          {filtered.map((item) => (
-            <div key={item.id} className="col-12 col-md-6 col-lg-4">
-              <DonationCard
-                item={item}
-                saved={savedIds.includes(item.id)}
-                onToggle={toggleSaved}
-              />
+      <section className="page-section">
+        <div className="container">
+          <div className="filter-bar mb-4">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 className="h5 mb-1" style={{ color: '#1f352b', fontWeight: 700 }}>All donations</h2>
+                <p className="small-note mb-0">{filtered.length} listing{filtered.length === 1 ? '' : 's'} available</p>
+              </div>
+              {/* useRef: puts the cursor in the search box, no page reload */}
+              <button
+                type="button"
+                className="btn btn-brand-outline btn-sm"
+                onClick={() => searchRef.current.focus()}
+              >
+                <Icon name="search" size={16} />
+                Go to Search
+              </button>
             </div>
-          ))}
+
+            <div className="row g-3">
+              <div className="col-12 col-md-8">
+                <label htmlFor="searchDonations" className="form-label visually-hidden">Search donations</label>
+                <input
+                  ref={searchRef}
+                  id="searchDonations"
+                  type="text"
+                  className="form-control"
+                  placeholder="Search donations by title..."
+                  aria-label="Search donations"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="col-12 col-md-4">
+                <label htmlFor="categoryFilter" className="form-label visually-hidden">Filter by category</label>
+                <select
+                  id="categoryFilter"
+                  className="form-select"
+                  aria-label="Filter by category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="All">All categories</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-state-icon"><Icon name="search" size={26} /></div>
+              <h3>No donations found</h3>
+              <p>Try a different search term or category to see more listings.</p>
+            </div>
+          ) : (
+            <div className="row g-4">
+              {filtered.map((item) => (
+                <div key={item.id} className="col-12 col-md-6 col-lg-4">
+                  <DonationCard
+                    item={item}
+                    saved={savedIds.includes(item.id)}
+                    onToggle={toggleSaved}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </section>
     </div>
   )
 }
