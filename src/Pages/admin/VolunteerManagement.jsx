@@ -1,10 +1,11 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
+import useLocalStorage from '../../hooks/useLocalStorage'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import { volunteerList } from '../../Data/data'
 
 function VolunteerManagement() {
-  const [volunteers, setVolunteers] = useState(volunteerList)
+  const [volunteers, setVolunteers] = useLocalStorage('sharebite-admin-volunteers', volunteerList)
 
   const update = (id, status) => {
     setVolunteers((prev) => prev.map((v) => (v.id === id ? { ...v, status } : v)))

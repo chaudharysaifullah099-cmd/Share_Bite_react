@@ -1,4 +1,4 @@
-﻿function FormField({ label, id, type = 'text', value, onChange, placeholder, error, as = 'input', options = [], rows = 4, required = false, name }) {
+function FormField({ label, id, type = 'text', value, onChange, placeholder, error, as = 'input', options = [], rows = 4, required = false, name }) {
   const sharedProps = {
     id,
     name: name || id,

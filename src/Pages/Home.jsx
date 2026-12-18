@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useContext } from 'react'
+import { useState, useEffect, useContext } from 'react'
 import { Link } from 'react-router-dom'
 import DonationCard from '../components/DonationCard'
 import Icon from '../components/Icon'

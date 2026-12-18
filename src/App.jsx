@@ -1,4 +1,4 @@
-﻿import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import DashboardLayout from './components/DashboardLayout'
@@ -44,6 +44,7 @@ import AdminReceiverVerification from './Pages/admin/ReceiverVerification'
 import AdminFoodListings from './Pages/admin/FoodListings'
 import AdminDonationRequests from './Pages/admin/DonationRequests'
 import AdminVolunteerManagement from './Pages/admin/VolunteerManagement'
+import ProfileSettings from './Pages/ProfileSettings'
 
 function App() {
   return (
@@ -78,6 +79,7 @@ function App() {
         <Route path="pickup-schedule" element={<DonorPickupSchedule />} />
         <Route path="donation-history" element={<DonorDonationHistory />} />
         <Route path="impact-analytics" element={<DonorImpactAnalytics />} />
+        <Route path="profile" element={<ProfileSettings role="donor" />} />
       </Route>
 
       <Route
@@ -95,6 +97,7 @@ function App() {
         <Route path="pickup-schedule" element={<ReceiverPickupSchedule />} />
         <Route path="donation-history" element={<ReceiverDonationHistory />} />
         <Route path="saved-listings" element={<ReceiverSavedListings />} />
+        <Route path="profile" element={<ProfileSettings role="receiver" />} />
       </Route>
 
       <Route
@@ -130,6 +133,7 @@ function App() {
         <Route path="food-listings" element={<AdminFoodListings />} />
         <Route path="donation-requests" element={<AdminDonationRequests />} />
         <Route path="volunteer-management" element={<AdminVolunteerManagement />} />
+        <Route path="profile" element={<ProfileSettings role="admin" />} />
       </Route>
     </Routes>
   )

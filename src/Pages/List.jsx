@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useContext, useMemo } from 'react'
+import { useState, useRef, useContext, useMemo } from 'react'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'

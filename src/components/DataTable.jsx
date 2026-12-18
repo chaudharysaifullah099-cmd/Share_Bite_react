@@ -1,4 +1,4 @@
-﻿function DataTable({ columns = [], children }) {
+function DataTable({ columns = [], children }) {
   return (
     <div className="table-card">
       <div className="table-responsive">

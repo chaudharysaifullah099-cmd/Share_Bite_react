@@ -1,10 +1,11 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
+import useLocalStorage from '../../hooks/useLocalStorage'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import { donorVerifications } from '../../Data/data'
 
 function DonorVerification() {
-  const [items, setItems] = useState(donorVerifications)
+  const [items, setItems] = useLocalStorage('sharebite-admin-donor-verif', donorVerifications)
 
   const update = (id, status) => {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)))

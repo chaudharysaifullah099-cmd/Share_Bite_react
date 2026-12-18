@@ -1,13 +1,14 @@
-﻿import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { donationRequests } from '../../Data/data'
+import { RequestsContext } from '../../context/RequestsContext'
 
 function DonationRequests() {
+  const { requests } = useContext(RequestsContext)
   const [filter, setFilter] = useState('All')
   const filtered = useMemo(() => {
-    if (filter === 'All') return donationRequests
-    return donationRequests.filter((r) => r.status === filter)
+    if (filter === 'All') return requests
+    return requests.filter((r) => r.status === filter)
   }, [filter])
 
   return (
@@ -21,6 +22,8 @@ function DonationRequests() {
               <option value="All">All statuses</option>
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
+              <option value="Declined">Declined</option>
+              <option value="Cancelled">Cancelled</option>
               <option value="Completed">Completed</option>
             </select>
           </div>
@@ -43,12 +46,15 @@ function DonationRequests() {
               {filtered.map((r) => (
                 <tr key={r.id}>
                   <td className="fw-semibold">{r.food}</td>
-                  <td>{r.receiver}</td>
+                  <td>{r.receiverName || r.receiver}</td>
                   <td>{r.donor}</td>
-                  <td>{r.area}</td>
+                  <td>{r.place || r.area || '-'}</td>
                   <td><StatusBadge status={r.status} /></td>
                 </tr>
               ))}
+              {filtered.length === 0 ? (
+                <tr><td colSpan="5" className="text-muted py-4 text-center">No requests found.</td></tr>
+              ) : null}
             </tbody>
           </table>
         </div>

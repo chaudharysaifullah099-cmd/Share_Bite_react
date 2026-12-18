@@ -1,4 +1,4 @@
-﻿import Icon from './Icon'
+import Icon from './Icon'
 
 function StatCard({ icon = 'chart', value, label, tone = 'green' }) {
   return (

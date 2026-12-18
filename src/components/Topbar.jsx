@@ -1,4 +1,4 @@
-﻿import Icon from './Icon'
+import Icon from './Icon'
 
 function Topbar({ title, roleLabel, userName, initial, onMenuClick, onLogout }) {
   return (

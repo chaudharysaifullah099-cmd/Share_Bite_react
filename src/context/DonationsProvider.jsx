@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { DonationsContext } from './DonationsContext'
 import useLocalStorage from '../hooks/useLocalStorage'
 import { donations as initialDonations } from '../Data/data'

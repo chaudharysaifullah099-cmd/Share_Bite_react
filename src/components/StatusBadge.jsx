@@ -1,4 +1,4 @@
-﻿function StatusBadge({ status }) {
+function StatusBadge({ status }) {
   const key = String(status || '').toLowerCase().replace(/\s+/g, '-')
   const classMap = {
     active: 'status-active',

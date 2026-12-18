@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import Icon from '../components/Icon'
 
 function Contact() {

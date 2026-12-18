@@ -1,16 +1,25 @@
-﻿import { useContext, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { DonationsContext } from '../../context/DonationsContext'
+import { AuthContext } from '../../context/AuthContext'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icon'
 
+function matchesDonor(itemDonor, user) {
+  if (!user?.name || !itemDonor) return false
+  const a = itemDonor.toLowerCase().trim()
+  const b = user.name.toLowerCase().trim()
+  return a === b || a.includes(b) || b.includes(a)
+}
+
 function MyListings() {
   const { donations, deleteDonation, updateDonation } = useContext(DonationsContext)
+  const { user } = useContext(AuthContext)
   const [editingId, setEditingId] = useState(null)
   const [editValue, setEditValue] = useState('')
 
-  const mine = donations.filter((d) => d.donor === 'Al-Noor Bakery')
+  const mine = useMemo(() => donations.filter((d) => matchesDonor(d.donor, user)), [donations, user])
 
   const startEdit = (item) => {
     setEditingId(item.id)

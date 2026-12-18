@@ -1,4 +1,4 @@
-﻿import PageHeader from '../../components/PageHeader'
+import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import Icon from '../../components/Icon'
 

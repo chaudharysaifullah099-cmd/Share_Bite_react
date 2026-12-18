@@ -1,4 +1,4 @@
-﻿function PageHeader({ title, description, action }) {
+function PageHeader({ title, description, action }) {
   return (
     <div className="page-header d-flex flex-wrap justify-content-between align-items-start gap-3">
       <div>

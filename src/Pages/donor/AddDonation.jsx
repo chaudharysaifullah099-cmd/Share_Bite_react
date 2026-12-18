@@ -1,11 +1,13 @@
-﻿import { useState, useContext } from 'react'
+import { useContext, useState } from 'react'
 import { DonationsContext } from '../../context/DonationsContext'
+import { AuthContext } from '../../context/AuthContext'
 import { categories } from '../../Data/data'
 import PageHeader from '../../components/PageHeader'
 import Icon from '../../components/Icon'
 
 function AddDonation() {
   const { addDonation } = useContext(DonationsContext)
+  const { user } = useContext(AuthContext)
   const [form, setForm] = useState({
     title: '',
     category: 'Bakery',
@@ -40,11 +42,14 @@ function AddDonation() {
       Produce: '/images/card3.jpg',
     }
     const place = form.address.split(',')[0].trim() || 'Karachi'
+    const donorName = user?.name || 'Donor'
 
     addDonation({
       id: Date.now(),
       title: form.title.trim(),
-      donor: 'Al-Noor Bakery',
+      donor: donorName,
+      donorEmail: user?.email || '',
+      phone: user?.phone || '+92 300 1234567',
       category: form.category,
       quantity: form.quantity.trim(),
       pickup: form.pickup.trim(),
@@ -105,7 +110,8 @@ function AddDonation() {
               {errors.description ? <div className="input-error">{errors.description}</div> : null}
             </div>
           </div>
-          <button type="submit" className="btn btn-brand mt-4">
+          <p className="small-note mt-3 mb-0">Listing as: <span className="fw-semibold">{user?.name || 'Your account'}</span></p>
+          <button type="submit" className="btn btn-brand mt-3">
             <Icon name="plus" size={16} />
             Add donation
           </button>

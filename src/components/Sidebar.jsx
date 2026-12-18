@@ -1,4 +1,4 @@
-﻿import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link } from 'react-router-dom'
 import Icon from './Icon'
 import { roles } from '../Data/data'
 

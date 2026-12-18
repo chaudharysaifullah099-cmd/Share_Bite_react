@@ -1,4 +1,4 @@
-﻿import Icon from './Icon'
+import Icon from './Icon'
 
 function EmptyState({ icon = 'box', title, message, action }) {
   return (

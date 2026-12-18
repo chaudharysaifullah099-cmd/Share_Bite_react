@@ -1,8 +1,9 @@
-﻿import { useContext, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { DonationsContext } from '../context/DonationsContext'
 import { SavedContext } from '../context/SavedContext'
 import { AuthContext } from '../context/AuthContext'
+import { RequestsContext } from '../context/RequestsContext'
 import Icon from '../components/Icon'
 import StatusBadge from '../components/StatusBadge'
 
@@ -12,10 +13,16 @@ function Details() {
   const { donations } = useContext(DonationsContext)
   const { savedIds, toggleSaved } = useContext(SavedContext)
   const { user } = useContext(AuthContext)
+  const { requests, addRequest } = useContext(RequestsContext)
   const [imgError, setImgError] = useState(false)
-  const [requested, setRequested] = useState(false)
+  const [justRequested, setJustRequested] = useState(false)
 
   const item = donations.find((d) => d.id === Number(id))
+
+  const existingRequest = useMemo(() => {
+    if (!item || !user) return null
+    return requests.find((r) => r.donationId === item.id && r.receiverName === user.name && r.status !== 'Cancelled' && r.status !== 'Declined') || null
+  }, [requests, item, user])
 
   if (!item) {
     return (
@@ -34,13 +41,35 @@ function Details() {
 
   const saved = savedIds.includes(item.id)
   const initial = (item.category || item.title || 'F').trim().charAt(0).toUpperCase()
+  const contact = item.phone || '+92 300 1234567'
+  const alreadyRequested = Boolean(existingRequest) || justRequested
 
   const handleRequest = () => {
     if (!user) {
-      navigate('/login', { state: { from: `/details/${item.id}` } })
+      navigate('/login', { state: { from: /details/ } })
       return
     }
-    setRequested(true)
+    if (user.role !== 'receiver') {
+      window.alert('Please log in as a receiver to request food.')
+      return
+    }
+    if (alreadyRequested) return
+
+    addRequest({
+      id: Date.now(),
+      donationId: item.id,
+      food: item.title,
+      donor: item.donor,
+      receiver: user.name,
+      receiverName: user.name,
+      pickup: item.pickup,
+      place: item.place,
+      people: 1,
+      note: 'Requested from listing details.',
+      status: 'Pending',
+      requestedAt: new Date().toISOString().slice(0, 10),
+    })
+    setJustRequested(true)
   }
 
   return (
@@ -100,21 +129,21 @@ function Details() {
                 </div>
                 <div className="col-12 col-sm-6">
                   <div className="small text-muted mb-1">Contact</div>
-                  <div className="fw-semibold">+92 300 1234567</div>
+                  <div className="fw-semibold">{contact}</div>
                 </div>
               </div>
             </div>
 
-            {requested ? (
+            {alreadyRequested ? (
               <div className="inline-alert-success mb-3">
-                <strong>Request sent!</strong> The donor has been notified. You can track it from your dashboard after logging in as a receiver.
+                <strong>Request sent!</strong> {existingRequest ? `Status: ${existingRequest.status}.` : 'The donor has been notified.'} You can track it from your receiver dashboard.
               </div>
             ) : null}
 
             <div className="d-flex flex-wrap gap-3">
-              <button type="button" className="btn btn-brand" onClick={handleRequest}>
+              <button type="button" className="btn btn-brand" onClick={handleRequest} disabled={alreadyRequested || item.status === 'Collected'}>
                 <Icon name="heart" size={16} />
-                Request this food
+                {alreadyRequested ? 'Requested' : 'Request this food'}
               </button>
               <button
                 type="button"
@@ -128,7 +157,12 @@ function Details() {
 
             {!user ? (
               <p className="small-note mt-3 mb-0">
-                You&apos;ll be asked to <Link to="/login">log in</Link> before requesting food.
+                You&apos;ll be asked to <Link to="/login">log in</Link> as a receiver before requesting food.
+              </p>
+            ) : null}
+            {user && user.role !== 'receiver' ? (
+              <p className="small-note mt-3 mb-0">
+                Food requests are available for receiver accounts.
               </p>
             ) : null}
           </div>

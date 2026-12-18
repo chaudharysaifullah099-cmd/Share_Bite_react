@@ -1,4 +1,4 @@
-﻿function Icon({ name, size = 18, className = '' }) {
+function Icon({ name, size = 18, className = '' }) {
   const common = {
     width: size,
     height: size,

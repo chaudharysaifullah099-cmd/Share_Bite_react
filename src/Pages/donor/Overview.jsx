@@ -1,4 +1,4 @@
-﻿import { useContext } from 'react'
+import { useContext } from 'react'
 import { Link } from 'react-router-dom'
 import { DonationsContext } from '../../context/DonationsContext'
 import { recentDonations, activity } from '../../Data/data'

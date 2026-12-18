@@ -1,4 +1,4 @@
-﻿import { usersList, pendingVerification, recentUsers, activity } from '../../Data/data'
+import { usersList, pendingVerification, recentUsers, activity } from '../../Data/data'
 import PageHeader from '../../components/PageHeader'
 import StatCard from '../../components/StatCard'
 import Icon from '../../components/Icon'

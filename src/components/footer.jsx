@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Icon from './Icon'
 
 function Footer() {
@@ -53,3 +53,4 @@ function Footer() {
 }
 
 export default Footer
+

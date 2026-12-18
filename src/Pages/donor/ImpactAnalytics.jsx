@@ -1,4 +1,4 @@
-﻿import PageHeader from '../../components/PageHeader'
+import PageHeader from '../../components/PageHeader'
 import StatCard from '../../components/StatCard'
 import { activity, impactStats } from '../../Data/data'
 

@@ -1,10 +1,11 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import useLocalStorage from '../../hooks/useLocalStorage'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import { usersList } from '../../Data/data'
 
 function UserManagement() {
-  const [users, setUsers] = useState(usersList)
+  const [users, setUsers] = useLocalStorage('sharebite-admin-users', usersList)
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('All')
 

@@ -1,4 +1,4 @@
-﻿import { useState, useContext } from 'react'
+import { useState, useContext } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import Icon from '../components/Icon'

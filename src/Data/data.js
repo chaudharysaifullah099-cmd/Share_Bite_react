@@ -1,4 +1,4 @@
-﻿// ShareBite - data (used across the app). Keep `donations` and `categories` exports.
+// ShareBite - data (used across the app). Keep `donations` and `categories` exports.
 
 export const categories = ['Bakery', 'Prepared Meals', 'Produce'];
 
@@ -15,6 +15,7 @@ export const donations = [
     img: '/images/card1.jpg',
     description: 'Freshly baked naan and bread left over at the end of the day. Packed and ready for pickup by a nearby receiver or volunteer.',
     status: 'Active',
+    phone: '+92 300 1234567',
   },
   {
     id: 2,
@@ -28,6 +29,7 @@ export const donations = [
     img: '/images/card2.jpg',
     description: 'Individually packed biryani lunch boxes, best collected and eaten the same evening. Includes raita cups.',
     status: 'Active',
+    phone: '+92 321 5550198',
   },
   {
     id: 3,
@@ -41,6 +43,7 @@ export const donations = [
     img: '/images/card3.jpg',
     description: 'Mixed fresh vegetables: tomatoes, onions, spinach and more. Suitable for community kitchens and family pantries.',
     status: 'Active',
+    phone: '+92 333 7774411',
   },
   {
     id: 4,
@@ -54,6 +57,7 @@ export const donations = [
     img: '/images/card3.jpg',
     description: 'Seasonal kinnow and orange boxes. Good quality fruit with slightly uneven sizes, perfect for distribution.',
     status: 'Collected',
+    phone: '+92 345 2211099',
   },
   {
     id: 5,
@@ -67,6 +71,7 @@ export const donations = [
     img: '/images/card2.jpg',
     description: 'Large trays of chicken karahi and rice, enough to feed a family or a small group each. Sealed for transport.',
     status: 'Active',
+    phone: '+92 311 5566440',
   },
   {
     id: 6,
@@ -80,6 +85,7 @@ export const donations = [
     img: '/images/card1.jpg',
     description: "A mixed selection of buns and rusks from today's bake, sealed in bags and ready for evening pickup.",
     status: 'Active',
+    phone: '+92 322 4400188',
   },
 ];
 
@@ -97,6 +103,7 @@ export const roles = {
       ['pickup-schedule', 'Pickup Schedule', 'calendar'],
       ['donation-history', 'Donation History', 'clock'],
       ['impact-analytics', 'Impact Analytics', 'chart'],
+      ['profile', 'Profile', 'user'],
     ],
   },
   receiver: {
@@ -112,6 +119,7 @@ export const roles = {
       ['pickup-schedule', 'Pickup Schedule', 'calendar'],
       ['donation-history', 'Donation History', 'clock'],
       ['saved-listings', 'Saved Listings', 'bookmark'],
+      ['profile', 'Profile', 'user'],
     ],
   },
   volunteer: {
@@ -141,6 +149,7 @@ export const roles = {
       ['food-listings', 'Food Listings', 'calendar'],
       ['donation-requests', 'Donation Requests', 'clock'],
       ['volunteer-management', 'Volunteer Management', 'users'],
+      ['profile', 'Profile', 'user'],
     ],
   },
 };
@@ -167,15 +176,15 @@ export const assignments = [
 ];
 
 export const pendingVerification = [
-  ['Sea View Grocers', 'Food donor · 2h ago'],
-  ['Rozana Bakers', 'Food donor · 2h ago'],
-  ['Umeed Food Network', 'Receiver · 2h ago'],
+  ['Sea View Grocers', 'Food donor � 2h ago'],
+  ['Rozana Bakers', 'Food donor � 2h ago'],
+  ['Umeed Food Network', 'Receiver � 2h ago'],
 ];
 
 export const recentUsers = [
-  ['Dastarkhwan Restaurant', 'Donor · Active', 'box'],
-  ['Fatima Khan', 'Volunteer · Active', 'user'],
-  ['Mohalla Kitchen', 'Receiver · Active', 'box'],
+  ['Dastarkhwan Restaurant', 'Donor � Active', 'box'],
+  ['Fatima Khan', 'Volunteer � Active', 'user'],
+  ['Mohalla Kitchen', 'Receiver � Active', 'box'],
 ];
 
 export const usersList = [

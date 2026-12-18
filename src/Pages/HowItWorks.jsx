@@ -1,4 +1,4 @@
-﻿import Icon from '../components/Icon'
+import Icon from '../components/Icon'
 
 const donorSteps = [
   ['Create your donor account', 'Sign up as a donor and add your bakery, restaurant, or household details.'],

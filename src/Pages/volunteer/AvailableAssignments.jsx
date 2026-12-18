@@ -1,4 +1,4 @@
-﻿import { assignments as initialAssignments } from '../../Data/data'
+import { assignments as initialAssignments } from '../../Data/data'
 import useLocalStorage from '../../hooks/useLocalStorage'
 import PageHeader from '../../components/PageHeader'
 import Icon from '../../components/Icon'

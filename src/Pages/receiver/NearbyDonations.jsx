@@ -1,4 +1,4 @@
-﻿import { useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { DonationsContext } from '../../context/DonationsContext'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'

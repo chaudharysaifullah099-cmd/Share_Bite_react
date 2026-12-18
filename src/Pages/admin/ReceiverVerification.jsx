@@ -1,10 +1,11 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
+import useLocalStorage from '../../hooks/useLocalStorage'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import { receiverVerifications } from '../../Data/data'
 
 function ReceiverVerification() {
-  const [items, setItems] = useState(receiverVerifications)
+  const [items, setItems] = useLocalStorage('sharebite-admin-receiver-verif', receiverVerifications)
 
   const update = (id, status) => {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)))

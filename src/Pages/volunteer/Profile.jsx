@@ -1,4 +1,4 @@
-﻿import { useState, useContext } from 'react'
+import { useState, useContext } from 'react'
 import PageHeader from '../../components/PageHeader'
 import { AuthContext } from '../../context/AuthContext'
 import useLocalStorage from '../../hooks/useLocalStorage'
