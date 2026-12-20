@@ -2,6 +2,7 @@ import express from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
+import { protect } from '../middleware/auth.js'
 
 const router = express.Router()
 
@@ -11,18 +12,13 @@ const allowedRoles = ['donor', 'receiver', 'volunteer']
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role, phone, area } = req.body ?? {}
+    const { name, email, password, role, phone, area } = req.body
 
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      typeof email !== 'string' ||
-      !email.trim() ||
-      typeof password !== 'string' ||
-      !password ||
-      !role
-    ) {
+    if (!name || !email || !password || !role) {
       return res.status(400).json({ message: 'Name, email, password and role are required' })
+    }
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Invalid email or password' })
     }
     if (!allowedRoles.includes(role)) {
       return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
@@ -31,8 +27,7 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Password must be at least 6 characters' })
     }
 
-    const normalizedEmail = email.trim().toLowerCase()
-    const existing = await User.findOne({ email: normalizedEmail })
+    const existing = await User.findOne({ email: email.toLowerCase() })
     if (existing) {
       return res.status(409).json({ message: 'An account with this email already exists' })
     }
@@ -42,7 +37,7 @@ router.post('/register', async (req, res) => {
 
     const user = await User.create({
       name,
-      email: normalizedEmail,
+      email,
       password: hashedPassword,
       role,
       phone,
@@ -60,32 +55,34 @@ router.post('/register', async (req, res) => {
       },
     })
   } catch (error) {
-    console.error(error.message)
+    console.error('Register error:', error.message)
     res.status(500).json({ message: 'Server error' })
   }
 })
 
+// POST /api/auth/login
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body ?? {}
+    const { email, password } = req.body
 
-    if (
-      typeof email !== 'string' ||
-      !email.trim() ||
-      typeof password !== 'string' ||
-      !password.trim()
-    ) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required' })
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() })
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    const user = await User.findOne({ email: email.toLowerCase() })
+
+    // Same message for "no such email" and "wrong password", so nobody can
+    // find out which emails are registered.
+    const passwordOk = user ? await bcrypt.compare(password, user.password) : false
+    if (!user || !passwordOk) {
       return res.status(401).json({ message: 'Invalid email or password' })
     }
+
     if (user.status === 'blocked') {
       return res.status(403).json({ message: 'Your account has been blocked' })
     }
 
+    // The token proves who the user is. It expires in 7 days.
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
@@ -103,9 +100,22 @@ router.post('/login', async (req, res) => {
       },
     })
   } catch (error) {
-    console.error(error.message)
+    console.error('Login error:', error.message)
     res.status(500).json({ message: 'Server error' })
   }
+})
+
+// GET /api/auth/me  (needs a valid token)
+router.get('/me', protect, (req, res) => {
+  res.json({
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+      status: req.user.status,
+    },
+  })
 })
 
 export default router
