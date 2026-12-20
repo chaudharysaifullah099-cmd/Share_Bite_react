@@ -5,6 +5,7 @@ import connectDB from './config/db.js'
 import authRoutes from './routes/auth.js'
 import donationRoutes from './routes/donations.js'
 import requestRoutes from './routes/requests.js'
+import adminRoutes from './routes/admin.js'
 
 const app = express()
 
@@ -20,6 +21,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/donations', donationRoutes)
 app.use('/api/requests', requestRoutes)
+app.use('/api/admin', adminRoutes)
 
 const PORT = process.env.PORT || 5000
 
