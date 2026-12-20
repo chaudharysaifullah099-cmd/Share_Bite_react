@@ -3,11 +3,8 @@ import express from 'express'
 import cors from 'cors'
 import connectDB from './config/db.js'
 import authRoutes from './routes/auth.js'
-
-if (!process.env.JWT_SECRET) {
-  console.error('JWT_SECRET is required')
-  process.exit(1)
-}
+import donationRoutes from './routes/donations.js'
+import requestRoutes from './routes/requests.js'
 
 const app = express()
 
@@ -21,6 +18,8 @@ app.get('/', (req, res) => {
 
 // API routes
 app.use('/api/auth', authRoutes)
+app.use('/api/donations', donationRoutes)
+app.use('/api/requests', requestRoutes)
 
 const PORT = process.env.PORT || 5000
 
