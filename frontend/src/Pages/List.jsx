@@ -10,7 +10,7 @@ function List() {
   const [category, setCategory] = useState('All')
   const searchRef = useRef(null)
   const { savedIds, toggleSaved } = useContext(SavedContext)
-  const { donations } = useContext(DonationsContext)
+  const { donations, loading, error, reload } = useContext(DonationsContext)
 
   // useMemo: the list is re-calculated only when the search text or category changes.
   const filtered = useMemo(() => {
@@ -82,7 +82,14 @@ function List() {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {loading ? (
+            <p className="text-muted">Loading donations...</p>
+          ) : error ? (
+            <div className="alert alert-danger d-flex align-items-center justify-content-between">
+              <span>{error}</span>
+              <button type="button" className="btn btn-brand-outline btn-sm" onClick={reload}>Try again</button>
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state-icon"><Icon name="search" size={26} /></div>
               <h3>No donations found</h3>
@@ -91,10 +98,10 @@ function List() {
           ) : (
             <div className="row g-4">
               {filtered.map((item) => (
-                <div key={item.id} className="col-12 col-md-6 col-lg-4">
+                <div key={item._id} className="col-12 col-md-6 col-lg-4">
                   <DonationCard
                     item={item}
-                    saved={savedIds.includes(item.id)}
+                    saved={savedIds.includes(item._id)}
                     onToggle={toggleSaved}
                   />
                 </div>

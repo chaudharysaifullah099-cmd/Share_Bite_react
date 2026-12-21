@@ -1,24 +1,28 @@
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import EmptyState from '../../components/EmptyState'
 import { AuthContext } from '../../context/AuthContext'
-import { RequestsContext } from '../../context/RequestsContext'
+import { getMyRequests } from '../../api/requestsApi'
 
 function MyRequests() {
-  const { user } = useContext(AuthContext)
-  const { requests, cancelRequest } = useContext(RequestsContext)
-
-  const mine = useMemo(() => {
-    if (!user?.name) return []
-    return requests.filter((r) => (r.receiverName || r.receiver) === user.name)
-  }, [requests, user])
+  const { token } = useContext(AuthContext)
+  const [mine, setMine] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const load = async () => {
+    setLoading(true); setError('')
+    try { setMine(await getMyRequests(token)) } catch (err) { setError(err.message) } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [])
 
   return (
     <div>
       <PageHeader title="My requests" description="Track the status of food you have requested." />
-      {mine.length === 0 ? (
+      {loading ? <p className="text-muted">Loading requests...</p> : null}
+      {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={load}>Try again</button></div> : null}
+      {!loading && !error && mine.length === 0 ? (
         <EmptyState icon="heart" title="No requests yet" message="Browse nearby donations to make your first request." action={<Link to="/list" className="btn btn-brand mt-3">Browse food</Link>} />
       ) : (
         <div className="table-card">
@@ -36,18 +40,14 @@ function MyRequests() {
               </thead>
               <tbody>
                 {mine.map((r) => (
-                  <tr key={r.id}>
-                    <td className="fw-semibold">{r.food}</td>
-                    <td>{r.donor}</td>
-                    <td>{r.pickup}</td>
-                    <td>{r.place}</td>
+                  <tr key={r._id}>
+                    <td className="fw-semibold">{r.donation?.title}</td>
+                    <td>{r.donation?.donor?.name}</td>
+                    <td>{r.donation?.pickup}</td>
+                    <td>{r.donation?.place}</td>
                     <td><StatusBadge status={r.status} /></td>
                     <td>
-                      {r.status !== 'Cancelled' && r.status !== 'Completed' && r.status !== 'Declined' ? (
-                        <button type="button" className="listing-action-btn danger" onClick={() => cancelRequest(r.id)}>Cancel</button>
-                      ) : (
-                        <span className="text-muted small">-</span>
-                      )}
+                      <span className="text-muted small">-</span>
                     </td>
                   </tr>
                 ))}

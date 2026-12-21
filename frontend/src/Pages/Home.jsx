@@ -1,27 +1,15 @@
 import { useState, useEffect, useContext } from 'react'
 import { Link } from 'react-router-dom'
 import DonationCard from '../components/DonationCard'
-import Icon from '../components/Icon'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'
-import { impactStats } from '../Data/data'
+import Icon from '../components/Icon'
 
 function Home() {
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(new Date())
   const { savedIds, toggleSaved } = useContext(SavedContext)
-  const { donations } = useContext(DonationsContext)
-
-  // Load items "as if from a server": wait 1 second, then show them.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setItems(donations.slice(0, 3))
-      setLoading(false)
-    }, 1000)
-
-    return () => clearTimeout(timer)
-  }, [donations])
+  const { donations, loading, error, reload } = useContext(DonationsContext)
+  const items = donations.slice(0, 3)
 
   // Live clock. The cleanup stops the timer when we leave this page.
   useEffect(() => {
@@ -70,7 +58,7 @@ function Home() {
                       <Icon name="heart" size={20} />
                     </div>
                     <div>
-                      <div className="fw-bold" style={{ color: '#183a2a' }}>{impactStats.mealsShared.toLocaleString()}+ meals</div>
+                      <div className="fw-bold" style={{ color: '#183a2a' }}>{donations.length} active listings</div>
                       <div className="small text-muted">shared through ShareBite</div>
                     </div>
                   </div>
@@ -119,20 +107,20 @@ function Home() {
           <div className="kpi-strip">
             <div className="row g-0">
               <div className="col-6 col-lg-3 kpi-item border-end">
-                <div className="kpi-value">{impactStats.mealsShared.toLocaleString()}+</div>
+                <div className="kpi-value">{donations.length}</div>
                 <div className="kpi-label">Meals shared</div>
               </div>
               <div className="col-6 col-lg-3 kpi-item border-end">
-                <div className="kpi-value">{impactStats.foodSavedKg} kg</div>
+                <div className="kpi-value">{new Set(donations.map((item) => item.donor?._id).filter(Boolean)).size}</div>
                 <div className="kpi-label">Food saved</div>
               </div>
               <div className="col-6 col-lg-3 kpi-item border-end">
-                <div className="kpi-value">{impactStats.activeDonors}+</div>
-                <div className="kpi-label">Active donors</div>
+                <div className="kpi-value">{new Set(donations.map((item) => item.place)).size}</div>
+                <div className="kpi-label">Areas represented</div>
               </div>
               <div className="col-6 col-lg-3 kpi-item">
-                <div className="kpi-value">{impactStats.co2SavedKg} kg</div>
-                <div className="kpi-label">CO₂ avoided</div>
+                <div className="kpi-value">{donations.filter((item) => item.category === 'Produce').length}</div>
+                <div className="kpi-label">Produce listings</div>
               </div>
             </div>
           </div>
@@ -151,13 +139,20 @@ function Home() {
 
           {loading ? (
             <p className="text-muted">Loading...</p>
+          ) : error ? (
+            <div className="alert alert-danger d-flex align-items-center justify-content-between">
+              <span>{error}</span>
+              <button type="button" className="btn btn-brand-outline btn-sm" onClick={reload}>Try again</button>
+            </div>
+          ) : items.length === 0 ? (
+            <p className="text-muted">No active donations available.</p>
           ) : (
             <div className="row g-4">
               {items.map((item) => (
-                <div key={item.id} className="col-12 col-md-6 col-lg-4">
+                <div key={item._id} className="col-12 col-md-6 col-lg-4">
                   <DonationCard
                     item={item}
-                    saved={savedIds.includes(item.id)}
+                    saved={savedIds.includes(item._id)}
                     onToggle={toggleSaved}
                   />
                 </div>

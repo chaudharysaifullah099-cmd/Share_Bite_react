@@ -1,13 +1,12 @@
 import { useContext, useState } from 'react'
-import { DonationsContext } from '../../context/DonationsContext'
 import { AuthContext } from '../../context/AuthContext'
 import { categories } from '../../Data/data'
 import PageHeader from '../../components/PageHeader'
 import Icon from '../../components/Icon'
+import { createDonation } from '../../api/donationsApi'
 
 function AddDonation() {
-  const { addDonation } = useContext(DonationsContext)
-  const { user } = useContext(AuthContext)
+  const { user, token } = useContext(AuthContext)
   const [form, setForm] = useState({
     title: '',
     category: 'Bakery',
@@ -18,14 +17,17 @@ function AddDonation() {
   })
   const [errors, setErrors] = useState({})
   const [success, setSuccess] = useState('')
+  const [serverError, setServerError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const onChange = (e) => {
     const { name, value } = e.target
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setServerError('')
     const next = {}
     if (!form.title.trim()) next.title = 'Food title is required.'
     if (!form.category) next.category = 'Select a category.'
@@ -41,27 +43,25 @@ function AddDonation() {
       'Prepared Meals': '/images/card2.jpg',
       Produce: '/images/card3.jpg',
     }
-    const place = form.address.split(',')[0].trim() || 'Karachi'
-    const donorName = user?.name || 'Donor'
-
-    addDonation({
-      id: Date.now(),
-      title: form.title.trim(),
-      donor: donorName,
-      donorEmail: user?.email || '',
-      phone: user?.phone || '+92 300 1234567',
-      category: form.category,
-      quantity: form.quantity.trim(),
-      pickup: form.pickup.trim(),
-      place,
-      km: 2.5,
-      img: imageMap[form.category] || '/images/card1.jpg',
-      description: form.description.trim(),
-      status: 'Active',
-    })
-
-    setSuccess('Donation added successfully! Your listing is now visible to receivers in Karachi.')
-    setForm({ title: '', category: 'Bakery', quantity: '', pickup: '', address: '', description: '' })
+    setLoading(true)
+    try {
+      await createDonation({
+        title: form.title.trim(),
+        category: form.category,
+        quantity: form.quantity.trim(),
+        pickup: form.pickup.trim(),
+        place: form.address.split(',')[0].trim() || 'Karachi',
+        km: 0,
+        img: imageMap[form.category] || '/images/card1.jpg',
+        description: form.description.trim(),
+      }, token)
+      setSuccess('Donation added successfully! Your listing is now visible to receivers in Karachi.')
+      setForm({ title: '', category: 'Bakery', quantity: '', pickup: '', address: '', description: '' })
+    } catch (err) {
+      setServerError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -74,6 +74,7 @@ function AddDonation() {
             <strong>Success.</strong> {success}
           </div>
         ) : null}
+        {serverError ? <div className="alert alert-danger" role="alert">{serverError}</div> : null}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="row g-3">
@@ -111,9 +112,9 @@ function AddDonation() {
             </div>
           </div>
           <p className="small-note mt-3 mb-0">Listing as: <span className="fw-semibold">{user?.name || 'Your account'}</span></p>
-          <button type="submit" className="btn btn-brand mt-3">
+          <button type="submit" className="btn btn-brand mt-3" disabled={loading}>
             <Icon name="plus" size={16} />
-            Add donation
+            {loading ? 'Adding...' : 'Add donation'}
           </button>
         </form>
       </div>

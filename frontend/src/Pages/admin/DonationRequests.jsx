@@ -1,19 +1,27 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { RequestsContext } from '../../context/RequestsContext'
+import { AuthContext } from '../../context/AuthContext'
+import { getAdminRequests } from '../../api/adminApi'
 
 function DonationRequests() {
-  const { requests } = useContext(RequestsContext)
+  const { token } = useContext(AuthContext)
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [filter, setFilter] = useState('All')
-  const filtered = useMemo(() => {
-    if (filter === 'All') return requests
-    return requests.filter((r) => r.status === filter)
-  }, [filter])
+  const load = async () => {
+    setLoading(true); setError('')
+    try { setRequests(await getAdminRequests(token, filter === 'All' ? '' : filter)) } catch (err) { setError(err.message) } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [filter])
+  const filtered = useMemo(() => requests, [requests])
 
   return (
     <div>
       <PageHeader title="Donation requests" description="Track all requests across the platform." />
+      {loading ? <p className="text-muted">Loading requests...</p> : null}
+      {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={load}>Try again</button></div> : null}
       <div className="filter-bar mb-4">
         <div className="row g-3 align-items-end">
           <div className="col-12 col-md-4">
@@ -23,8 +31,8 @@ function DonationRequests() {
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
               <option value="Declined">Declined</option>
-              <option value="Cancelled">Cancelled</option>
-              <option value="Completed">Completed</option>
+              <option value="Collected">Collected</option>
+              <option value="Delivered">Delivered</option>
             </select>
           </div>
         </div>
@@ -44,11 +52,11 @@ function DonationRequests() {
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <tr key={r.id}>
-                  <td className="fw-semibold">{r.food}</td>
-                  <td>{r.receiverName || r.receiver}</td>
-                  <td>{r.donor}</td>
-                  <td>{r.place || r.area || '-'}</td>
+                <tr key={r._id}>
+                  <td className="fw-semibold">{r.donation?.title}</td>
+                  <td>{r.receiver?.name}</td>
+                  <td>{r.donation?.donor?.name}</td>
+                  <td>{r.donation?.place || r.receiver?.area || '-'}</td>
                   <td><StatusBadge status={r.status} /></td>
                 </tr>
               ))}

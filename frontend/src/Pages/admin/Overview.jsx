@@ -1,25 +1,36 @@
-import { usersList, pendingVerification, recentUsers, activity } from '../../Data/data'
+import { useContext, useEffect, useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import StatCard from '../../components/StatCard'
 import Icon from '../../components/Icon'
-
-const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+import { AuthContext } from '../../context/AuthContext'
+import { getAdminStats, getAdminUsers } from '../../api/adminApi'
 
 function AdminOverview() {
-  const donors = usersList.filter((u) => u.role === 'Donor').length
-  const receivers = usersList.filter((u) => u.role === 'Receiver').length
-  const volunteers = usersList.filter((u) => u.role === 'Volunteer').length
-  const max = Math.max(...activity)
+  const { token } = useContext(AuthContext)
+  const [stats, setStats] = useState(null)
+  const [recentUsers, setRecentUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const load = async () => {
+    setLoading(true); setError('')
+    try {
+      const [nextStats, users] = await Promise.all([getAdminStats(token), getAdminUsers(token)])
+      setStats(nextStats); setRecentUsers(users.slice(0, 5))
+    } catch (err) { setError(err.message) } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [])
 
   return (
     <div>
       <PageHeader title="Admin overview" description="Monitor platform activity, users, and verifications." />
+      {loading ? <p className="text-muted">Loading overview...</p> : null}
+      {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={load}>Try again</button></div> : null}
 
       <div className="row g-4 mb-4">
-        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="users" value={usersList.length} label="Total users" /></div>
-        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="box" value={donors} label="Donors" /></div>
-        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="heart" value={receivers} label="Receivers" /></div>
-        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="truck" value={volunteers} label="Volunteers" /></div>
+        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="users" value={Object.values(stats?.users || {}).reduce((sum, value) => sum + value, 0)} label="Total users" /></div>
+        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="box" value={stats?.users?.donor || 0} label="Donors" /></div>
+        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="heart" value={stats?.users?.receiver || 0} label="Receivers" /></div>
+        <div className="col-12 col-sm-6 col-xl-3"><StatCard icon="truck" value={stats?.users?.volunteer || 0} label="Volunteers" /></div>
       </div>
 
       <div className="row g-4">
@@ -32,13 +43,19 @@ function AdminOverview() {
               </div>
             </div>
             <div className="p-4">
-              {pendingVerification.map((item) => (
-                <div key={item[0]} className="mini-list-row">
+              <div className="mini-list-row">
+                <div>
+                  <div className="fw-semibold" style={{ color: '#1f352b' }}>Pending accounts</div>
+                  <div className="small text-muted">Users awaiting verification</div>
+                </div>
+                <span className="status-badge status-pending">{stats?.pendingVerification || 0}</span>
+              </div>
+              {Object.entries(stats?.donations || {}).map(([status, count]) => (
+                <div key={status} className="mini-list-row">
                   <div>
-                    <div className="fw-semibold" style={{ color: '#1f352b' }}>{item[0]}</div>
-                    <div className="small text-muted">{item[1]}</div>
+                    <div className="fw-semibold" style={{ color: '#1f352b' }}>{status} listings</div>
                   </div>
-                  <span className="status-badge status-pending">Pending</span>
+                  <span className="status-badge">{count}</span>
                 </div>
               ))}
             </div>
@@ -55,14 +72,14 @@ function AdminOverview() {
             </div>
             <div className="p-4">
               {recentUsers.map((item) => (
-                <div key={item[0]} className="mini-list-row align-items-center">
+                <div key={item._id} className="mini-list-row align-items-center">
                   <div className="d-flex align-items-center gap-3">
                     <div className="stat-icon mb-0" style={{ width: 40, height: 40 }}>
-                      <Icon name={item[2] === 'user' ? 'user' : 'box'} size={18} />
+                      <Icon name="user" size={18} />
                     </div>
                     <div>
-                      <div className="fw-semibold" style={{ color: '#1f352b' }}>{item[0]}</div>
-                      <div className="small text-muted">{item[1]}</div>
+                      <div className="fw-semibold" style={{ color: '#1f352b' }}>{item.name}</div>
+                      <div className="small text-muted">{item.role} · {item.status}</div>
                     </div>
                   </div>
                 </div>
@@ -81,12 +98,12 @@ function AdminOverview() {
             </div>
             <div className="p-3 p-md-4">
               <div className="activity-chart" style={{ minHeight: 220 }}>
-                {activity.map((value, index) => (
-                  <div key={monthLabels[index]} className="activity-col">
+                {Object.entries(stats?.requests || {}).map(([status, value]) => (
+                  <div key={status} className="activity-col">
                     <div className="activity-bar-wrap" style={{ height: 160 }}>
-                      <div className="activity-bar" style={{ height: `${Math.max(6, (value / max) * 100)}%` }} />
+                      <div className="activity-bar" style={{ height: `${value ? Math.max(6, value * 12) : 6}%` }} />
                     </div>
-                    <div className="activity-label">{monthLabels[index]}</div>
+                    <div className="activity-label">{status}</div>
                   </div>
                 ))}
               </div>

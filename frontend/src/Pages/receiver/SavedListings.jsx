@@ -9,13 +9,15 @@ import StatusBadge from '../../components/StatusBadge'
 
 function SavedListings() {
   const { savedIds, toggleSaved } = useContext(SavedContext)
-  const { donations } = useContext(DonationsContext)
-  const savedItems = donations.filter((item) => savedIds.includes(item.id))
+  const { donations, loading, error, reload } = useContext(DonationsContext)
+  const savedItems = donations.filter((item) => savedIds.includes(item._id))
 
   return (
     <div>
       <PageHeader title="Saved listings" description="Listings you saved for later. This is the same saved list as the public Saved page." />
-      {savedItems.length === 0 ? (
+      {loading ? <p className="text-muted">Loading saved listings...</p> : null}
+      {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={reload}>Try again</button></div> : null}
+      {!loading && !error && savedItems.length === 0 ? (
         <EmptyState
           icon="bookmark"
           title="No saved listings"
@@ -38,16 +40,16 @@ function SavedListings() {
               </thead>
               <tbody>
                 {savedItems.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item._id}>
                     <td className="fw-semibold">{item.title}</td>
-                    <td>{item.donor}</td>
+                    <td>{item.donor?.name}</td>
                     <td>{item.pickup}</td>
                     <td>{item.place}</td>
                     <td><StatusBadge status={item.status || 'Active'} /></td>
                     <td>
                       <div className="d-flex gap-2 flex-wrap">
-                        <Link to={`/details/${item.id}`} className="listing-action-btn">View</Link>
-                        <button type="button" className="listing-action-btn danger" onClick={() => toggleSaved(item.id)}>
+                        <Link to={`/details/${item._id}`} className="listing-action-btn">View</Link>
+                        <button type="button" className="listing-action-btn danger" onClick={() => toggleSaved(item._id)}>
                           <Icon name="x" size={14} /> Remove
                         </button>
                       </div>

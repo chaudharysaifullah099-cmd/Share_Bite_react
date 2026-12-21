@@ -66,6 +66,7 @@ function Navbar() {
           <div className="d-flex flex-column flex-lg-row gap-2 align-items-lg-center">
             {user ? (
               <>
+                <span className="small fw-semibold text-dark d-none d-lg-inline">{user.name}</span>
                 <Link className="btn btn-brand-outline" to={dashboardPath} onClick={closeMenu}>Dashboard</Link>
                 <button type="button" className="btn btn-brand" onClick={handleLogout}>Logout</button>
               </>

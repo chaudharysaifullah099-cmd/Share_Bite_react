@@ -10,7 +10,7 @@ const roleOptions = [
 ]
 
 function Register() {
-  const { login } = useContext(AuthContext)
+  const { register } = useContext(AuthContext)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const initialRole = roleOptions.some((r) => r.value === searchParams.get('role')) ? searchParams.get('role') : 'donor'
@@ -27,6 +27,8 @@ function Register() {
     confirm: '',
   })
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const onChange = (e) => {
     const { name, value } = e.target
@@ -36,7 +38,6 @@ function Register() {
   const validate = () => {
     const next = {}
     if (!form.name.trim()) next.name = 'Full name is required.'
-    if (!form.organization.trim()) next.organization = form.role === 'volunteer' ? 'Please tell us your area of focus or group.' : 'Organization / display name is required.'
     if (!form.email.trim()) next.email = 'Email is required.'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = 'Enter a valid email address.'
     if (!form.phone.trim()) next.phone = 'Phone number is required.'
@@ -48,25 +49,28 @@ function Register() {
     return next
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setServerError('')
     const next = validate()
     setErrors(next)
     if (Object.keys(next).length > 0) return
-
-    const displayName = form.role === 'donor'
-      ? `${form.name.split(' ')[0]} at ${form.organization}`
-      : form.organization
-
-    login({
-      name: displayName,
-      role: form.role,
-      email: form.email,
-      phone: form.phone,
-      area: form.area,
-      availability: form.availability,
-    })
-    navigate(`/${form.role}/overview`)
+    setLoading(true)
+    try {
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        role: form.role,
+        phone: form.phone.trim(),
+        area: form.area.trim(),
+      })
+      navigate('/login', { state: { registered: true, message: 'Account created successfully. Please log in.' } })
+    } catch (error) {
+      setServerError(error.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -76,6 +80,7 @@ function Register() {
           <div className="auth-icon"><Icon name="users" size={26} /></div>
           <h1 className="h3 text-center mb-2" style={{ color: '#183a2a', fontWeight: 800 }}>Create your ShareBite account</h1>
           <p className="text-center text-muted mb-4">Join the Karachi community sharing food with care.</p>
+          {serverError ? <div className="alert alert-danger" role="alert">{serverError}</div> : null}
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="mb-4">
@@ -148,7 +153,9 @@ function Register() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-brand w-100 justify-content-center mt-4">Create account</button>
+            <button type="submit" className="btn btn-brand w-100 justify-content-center mt-4" disabled={loading}>
+              {loading ? 'Creating account...' : 'Create account'}
+            </button>
           </form>
 
           <p className="text-center text-muted mt-4 mb-0">

@@ -27,7 +27,7 @@ function ForgotPassword() {
         <div className="auth-card">
           <div className="auth-icon"><Icon name="mail" size={26} /></div>
           <h1 className="h3 text-center mb-2" style={{ color: '#183a2a', fontWeight: 800 }}>Reset your password</h1>
-          <p className="text-center text-muted mb-4">Enter your email and we&apos;ll send a reset link (demo).</p>
+          <p className="text-center text-muted mb-4">Password reset is not currently available in the backend.</p>
 
           {sent ? (
             <div className="inline-alert-success mb-4" role="status">

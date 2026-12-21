@@ -1,7 +1,9 @@
 import Icon from '../components/Icon'
-import { impactStats } from '../Data/data'
+import { useContext } from 'react'
+import { DonationsContext } from '../context/DonationsContext'
 
 function About() {
+  const { donations } = useContext(DonationsContext)
   return (
     <div>
       <section className="page-hero-sm">
@@ -33,26 +35,26 @@ function About() {
           <div className="row g-4 mt-1">
             <div className="col-6 col-lg-3">
               <div className="stat-card text-center">
-                <div className="stat-value">{impactStats.mealsShared.toLocaleString()}+</div>
-                <p className="stat-label">Meals shared</p>
+                <div className="stat-value">{donations.length}</div>
+                <p className="stat-label">Active listings</p>
               </div>
             </div>
             <div className="col-6 col-lg-3">
               <div className="stat-card text-center">
-                <div className="stat-value">{impactStats.activeDonors}+</div>
+                <div className="stat-value">{new Set(donations.map((item) => item.donor?._id).filter(Boolean)).size}</div>
                 <p className="stat-label">Active donors</p>
               </div>
             </div>
             <div className="col-6 col-lg-3">
               <div className="stat-card text-center">
-                <div className="stat-value">{impactStats.foodSavedKg} kg</div>
-                <p className="stat-label">Food saved</p>
+                <div className="stat-value">{new Set(donations.map((item) => item.category)).size}</div>
+                <p className="stat-label">Food categories</p>
               </div>
             </div>
             <div className="col-6 col-lg-3">
               <div className="stat-card text-center">
-                <div className="stat-value">12</div>
-                <p className="stat-label">Karachi areas served</p>
+                <div className="stat-value">{new Set(donations.map((item) => item.place)).size}</div>
+                <p className="stat-label">Areas represented</p>
               </div>
             </div>
           </div>

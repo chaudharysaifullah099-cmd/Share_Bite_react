@@ -1,13 +1,22 @@
-import { useMemo, useState } from 'react'
-import useLocalStorage from '../../hooks/useLocalStorage'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { usersList } from '../../Data/data'
+import { AuthContext } from '../../context/AuthContext'
+import { getAdminUsers, updateAdminUser } from '../../api/adminApi'
 
 function UserManagement() {
-  const [users, setUsers] = useLocalStorage('sharebite-admin-users', usersList)
+  const { token } = useContext(AuthContext)
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState('')
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('All')
+  const load = async () => {
+    setLoading(true); setError('')
+    try { setUsers(await getAdminUsers(token)) } catch (err) { setError(err.message) } finally { setLoading(false) }
+  }
+  useEffect(() => { load() }, [])
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -17,16 +26,19 @@ function UserManagement() {
     })
   }, [users, search, role])
 
-  const toggleBlock = (id) => {
-    setUsers((prev) => prev.map((u) => {
-      if (u.id !== id) return u
-      return { ...u, status: u.status === 'Blocked' ? 'Active' : 'Blocked' }
-    }))
+  const updateStatus = async (id, status) => {
+    setBusy(id); setError('')
+    try {
+      const updated = await updateAdminUser(id, status, token)
+      setUsers((prev) => prev.map((u) => u._id === id ? { ...u, status: updated.status } : u))
+    } catch (err) { setError(err.message) } finally { setBusy('') }
   }
 
   return (
     <div>
       <PageHeader title="User management" description="Search, filter, and manage platform users." />
+      {loading ? <p className="text-muted">Loading users...</p> : null}
+      {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={load}>Try again</button></div> : null}
 
       <div className="filter-bar mb-4">
         <div className="row g-3">
@@ -38,9 +50,9 @@ function UserManagement() {
             <label htmlFor="roleFilter" className="form-label">Role</label>
             <select id="roleFilter" className="form-select" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="All">All roles</option>
-              <option value="Donor">Donor</option>
-              <option value="Receiver">Receiver</option>
-              <option value="Volunteer">Volunteer</option>
+              <option value="donor">Donor</option>
+              <option value="receiver">Receiver</option>
+              <option value="volunteer">Volunteer</option>
             </select>
           </div>
         </div>
@@ -61,15 +73,15 @@ function UserManagement() {
             </thead>
             <tbody>
               {filtered.map((u) => (
-                <tr key={u.id}>
+                <tr key={u._id}>
                   <td className="fw-semibold">{u.name}</td>
                   <td>{u.role}</td>
                   <td>{u.area}</td>
                   <td>{u.phone}</td>
                   <td><StatusBadge status={u.status} /></td>
                   <td>
-                    <button type="button" className={`listing-action-btn ${u.status === 'Blocked' ? '' : 'danger'}`} onClick={() => toggleBlock(u.id)}>
-                      {u.status === 'Blocked' ? 'Unblock' : 'Block'}
+                    <button type="button" className={`listing-action-btn ${u.status === 'blocked' ? '' : 'danger'}`} onClick={() => updateStatus(u._id, u.status === 'blocked' ? 'verified' : 'blocked')} disabled={busy === u._id}>
+                      {u.status === 'blocked' ? 'Unblock' : 'Block'}
                     </button>
                   </td>
                 </tr>

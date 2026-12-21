@@ -30,7 +30,7 @@ const DonationCard = memo(function DonationCard({ item, saved, onToggle }) {
         </div>
 
         <h3 className="donation-card-title">{item.title}</h3>
-        <p className="card-meta">{item.donor} · {item.place}</p>
+        <p className="card-meta">{item.donor?.name || 'Donor'} · {item.place}</p>
 
         <div className="card-meta-row mt-1">
           <Icon name="box" size={15} />
@@ -46,13 +46,13 @@ const DonationCard = memo(function DonationCard({ item, saved, onToggle }) {
         </div>
 
         <div className="d-flex gap-2 mt-auto pt-3">
-          <Link to={`/details/${item.id}`} className="btn btn-brand-outline btn-sm flex-grow-1 justify-content-center">
+          <Link to={`/details/${item._id}`} className="btn btn-brand-outline btn-sm flex-grow-1 justify-content-center">
             View details
           </Link>
           <button
             type="button"
             className={saved ? 'btn btn-brand btn-sm' : 'btn btn-soft btn-sm'}
-            onClick={() => onToggle(item.id)}
+            onClick={() => onToggle(item._id)}
             aria-label={saved ? 'Unsave donation' : 'Save donation'}
             title={saved ? 'Saved' : 'Save'}
           >

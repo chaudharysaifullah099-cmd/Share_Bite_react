@@ -20,7 +20,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
     throw new Error('Cannot reach the server. Is the backend running?')
   }
 
-  let data = null
+  let data
   try {
     data = await response.json()
   } catch {
@@ -29,7 +29,11 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
 
   if (!response.ok) {
     // The backend always sends { message: '...' } for errors.
-    throw new Error((data && data.message) || 'Something went wrong')
+    const message = (data && data.message) || 'Something went wrong'
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new CustomEvent('sharebite:unauthorized'))
+    }
+    throw new Error(message)
   }
 
   return data

@@ -1,64 +1,47 @@
-import { useState, useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import { AuthContext } from '../../context/AuthContext'
-import useLocalStorage from '../../hooks/useLocalStorage'
+import { apiRequest } from '../../api/client'
 
 function Profile() {
-  const { user } = useContext(AuthContext)
-  const [profile, setProfile] = useLocalStorage('sharebite-volunteer-profile', {
-    name: user?.name || 'Ali Raza',
-    phone: '+92 300 1112233',
-    area: 'Clifton, Karachi',
-    availability: 'Weekdays, 4-8 PM',
-  })
-  const [form, setForm] = useState(profile)
-  const [saved, setSaved] = useState(false)
-
-  const onChange = (e) => {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
-    setSaved(false)
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!form.name.trim() || !form.phone.trim() || !form.area.trim()) return
-    setProfile(form)
-    setSaved(true)
-  }
+  const { token } = useContext(AuthContext)
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    apiRequest('/auth/me', { token })
+      .then((data) => setProfile(data.user))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [token])
 
   return (
     <div>
       <PageHeader title="Profile" description="Manage your volunteer details and availability." />
       <div className="form-shell p-4 p-md-5" style={{ maxWidth: 760 }}>
-        {saved ? <div className="inline-alert-success mb-4">Profile saved successfully.</div> : null}
-        <form onSubmit={handleSubmit}>
+        {loading ? <p className="text-muted">Loading profile...</p> : null}
+        {error ? <div className="alert alert-danger">{error}</div> : null}
+        {profile ? <form>
+          <p className="small-note">Profile updates are not available because the backend has no update profile endpoint.</p>
           <div className="row g-3">
             <div className="col-12 col-md-6">
               <label htmlFor="name" className="form-label">Full name</label>
-              <input id="name" name="name" className="form-control" value={form.name} onChange={onChange} />
+              <input id="name" name="name" className="form-control" value={profile.name} readOnly />
             </div>
             <div className="col-12 col-md-6">
               <label htmlFor="phone" className="form-label">Phone</label>
-              <input id="phone" name="phone" className="form-control" value={form.phone} onChange={onChange} placeholder="+92 3XX XXXXXXX" />
+              <input id="phone" name="phone" className="form-control" value={profile.phone || ''} readOnly />
             </div>
             <div className="col-12 col-md-6">
               <label htmlFor="area" className="form-label">Area</label>
-              <input id="area" name="area" className="form-control" value={form.area} onChange={onChange} placeholder="e.g. Clifton, Karachi" />
+              <input id="area" name="area" className="form-control" value={profile.area || ''} readOnly />
             </div>
             <div className="col-12 col-md-6">
               <label htmlFor="availability" className="form-label">Availability</label>
-              <select id="availability" name="availability" className="form-select" value={form.availability} onChange={onChange}>
-                <option value="Weekdays, 4-8 PM">Weekdays, 4-8 PM</option>
-                <option value="Weekends">Weekends</option>
-                <option value="Daily, 2-6 PM">Daily, 2-6 PM</option>
-                <option value="Mon/Wed/Fri">Mon/Wed/Fri</option>
-                <option value="Evenings">Evenings</option>
-              </select>
+              <input id="status" className="form-control" value={profile.status} readOnly />
             </div>
           </div>
-          <button type="submit" className="btn btn-brand mt-4">Save profile</button>
-        </form>
+        </form> : null}
       </div>
     </div>
   )

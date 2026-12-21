@@ -1,37 +1,43 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { DonationsContext } from '../context/DonationsContext'
 import { SavedContext } from '../context/SavedContext'
 import { AuthContext } from '../context/AuthContext'
-import { RequestsContext } from '../context/RequestsContext'
+import { getDonation } from '../api/donationsApi'
+import { createRequest } from '../api/requestsApi'
 import Icon from '../components/Icon'
 import StatusBadge from '../components/StatusBadge'
 
 function Details() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { donations } = useContext(DonationsContext)
   const { savedIds, toggleSaved } = useContext(SavedContext)
-  const { user } = useContext(AuthContext)
-  const { requests, addRequest } = useContext(RequestsContext)
+  const { user, token } = useContext(AuthContext)
+  const [item, setItem] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [imgError, setImgError] = useState(false)
   const [justRequested, setJustRequested] = useState(false)
+  const [requestLoading, setRequestLoading] = useState(false)
+  const [requestError, setRequestError] = useState('')
 
-  const item = donations.find((d) => d.id === Number(id))
+  useEffect(() => {
+    let active = true
+    getDonation(id)
+      .then((data) => { if (active) setItem(data) })
+      .catch((err) => { if (active) setError(err.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [id])
 
-  const existingRequest = useMemo(() => {
-    if (!item || !user) return null
-    return requests.find((r) => r.donationId === item.id && r.receiverName === user.name && r.status !== 'Cancelled' && r.status !== 'Declined') || null
-  }, [requests, item, user])
-
-  if (!item) {
+  if (loading) return <section className="page-section"><div className="container"><p className="text-muted">Loading donation...</p></div></section>
+  if (error || !item) {
     return (
       <section className="page-section">
         <div className="container text-center py-5">
           <div className="empty-state mx-auto" style={{ maxWidth: 520 }}>
             <div className="empty-state-icon"><Icon name="alert" size={26} /></div>
             <h3>Donation not found</h3>
-            <p>The listing you are looking for may have been removed or the link is incorrect.</p>
+            <p>{error || 'The listing may have been removed or the link is incorrect.'}</p>
             <button className="btn btn-brand" onClick={() => navigate('/list')}>Back to listings</button>
           </div>
         </div>
@@ -39,37 +45,29 @@ function Details() {
     )
   }
 
-  const saved = savedIds.includes(item.id)
+  const saved = savedIds.includes(item._id)
   const initial = (item.category || item.title || 'F').trim().charAt(0).toUpperCase()
-  const contact = item.phone || '+92 300 1234567'
-  const alreadyRequested = Boolean(existingRequest) || justRequested
+  const alreadyRequested = justRequested
 
-  const handleRequest = () => {
+  const handleRequest = async () => {
     if (!user) {
-      navigate('/login', { state: { from: /details/ } })
+      navigate('/login', { state: { from: `/details/${id}` } })
       return
     }
     if (user.role !== 'receiver') {
-      window.alert('Please log in as a receiver to request food.')
       return
     }
     if (alreadyRequested) return
-
-    addRequest({
-      id: Date.now(),
-      donationId: item.id,
-      food: item.title,
-      donor: item.donor,
-      receiver: user.name,
-      receiverName: user.name,
-      pickup: item.pickup,
-      place: item.place,
-      people: 1,
-      note: 'Requested from listing details.',
-      status: 'Pending',
-      requestedAt: new Date().toISOString().slice(0, 10),
-    })
-    setJustRequested(true)
+    setRequestLoading(true)
+    setRequestError('')
+    try {
+      await createRequest(item._id, 'Requested from listing details.', token)
+      setJustRequested(true)
+    } catch (err) {
+      setRequestError(err.message)
+    } finally {
+      setRequestLoading(false)
+    }
   }
 
   return (
@@ -109,7 +107,7 @@ function Details() {
               <div className="row g-3">
                 <div className="col-12 col-sm-6">
                   <div className="small text-muted mb-1">Donor</div>
-                  <div className="fw-semibold">{item.donor}</div>
+                  <div className="fw-semibold">{item.donor?.name || 'Donor'}</div>
                 </div>
                 <div className="col-12 col-sm-6">
                   <div className="small text-muted mb-1">Quantity</div>
@@ -129,26 +127,27 @@ function Details() {
                 </div>
                 <div className="col-12 col-sm-6">
                   <div className="small text-muted mb-1">Contact</div>
-                  <div className="fw-semibold">{contact}</div>
+                  <div className="fw-semibold">Available after pickup approval</div>
                 </div>
               </div>
             </div>
 
             {alreadyRequested ? (
               <div className="inline-alert-success mb-3">
-                <strong>Request sent!</strong> {existingRequest ? `Status: ${existingRequest.status}.` : 'The donor has been notified.'} You can track it from your receiver dashboard.
+                <strong>Request sent!</strong> You can track it from your receiver dashboard.
               </div>
             ) : null}
+            {requestError ? <div className="alert alert-danger" role="alert">{requestError}</div> : null}
 
             <div className="d-flex flex-wrap gap-3">
-              <button type="button" className="btn btn-brand" onClick={handleRequest} disabled={alreadyRequested || item.status === 'Collected'}>
+              <button type="button" className="btn btn-brand" onClick={handleRequest} disabled={requestLoading || alreadyRequested || item.status === 'Collected'}>
                 <Icon name="heart" size={16} />
-                {alreadyRequested ? 'Requested' : 'Request this food'}
+                {requestLoading ? 'Sending...' : alreadyRequested ? 'Requested' : 'Request this food'}
               </button>
               <button
                 type="button"
                 className={saved ? 'btn btn-brand-outline' : 'btn btn-soft'}
-                onClick={() => toggleSaved(item.id)}
+                onClick={() => toggleSaved(item._id)}
               >
                 <Icon name="bookmark" size={16} />
                 {saved ? 'Saved' : 'Save listing'}

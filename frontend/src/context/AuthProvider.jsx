@@ -1,19 +1,47 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { AuthContext } from './AuthContext'
 import useLocalStorage from '../hooks/useLocalStorage'
+import { apiRequest } from '../api/client'
 
 function AuthProvider({ children }) {
-  const [user, setUser] = useLocalStorage('sharebite-user', null)
+  // The session keeps the JWT token and the user together: { token, user }
+  const [session, setSession] = useLocalStorage('sharebite-session', null)
 
-  const login = useCallback((nextUser) => {
-    setUser(nextUser)
-  }, [setUser])
+  const user = session ? session.user : null
+  const token = session ? session.token : null
+
+  // Real login: asks the backend, then saves the token and the user.
+  const login = useCallback(async (email, password) => {
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+    setSession({ token: data.token, user: data.user })
+    return data.user
+  }, [setSession])
+
+  // Real register: creates the account (the user must log in afterwards).
+  const register = useCallback(async (details) => {
+    return apiRequest('/auth/register', { method: 'POST', body: details })
+  }, [])
 
   const logout = useCallback(() => {
-    setUser(null)
-  }, [setUser])
+    setSession(null)
+  }, [setSession])
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setSession(null)
+      window.location.assign('/login')
+    }
+    window.addEventListener('sharebite:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('sharebite:unauthorized', handleUnauthorized)
+  }, [setSession])
+
+  const value = useMemo(
+    () => ({ user, token, login, register, logout }),
+    [user, token, login, register, logout]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

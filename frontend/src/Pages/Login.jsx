@@ -50,6 +50,10 @@ function Login() {
           <h1 className="h3 text-center mb-2" style={{ color: '#183a2a', fontWeight: 800 }}>Welcome back</h1>
           <p className="text-center text-muted mb-4">Log in to manage your ShareBite account.</p>
 
+          {location.state?.message ? (
+            <div className="inline-alert-success mb-4" role="status">{location.state.message}</div>
+          ) : null}
+
           {serverError ? (
             <div className="alert alert-danger" role="alert">{serverError}</div>
           ) : null}

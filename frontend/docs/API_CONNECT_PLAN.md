@@ -1,0 +1,34 @@
+# ShareBite Frontend API Mapping
+
+- src/Pages/Home.jsx — GET /donations
+- src/Pages/List.jsx — GET /donations?search=&category=
+- src/Pages/Details.jsx — GET /donations/:id; POST /requests
+- src/Pages/Register.jsx — POST /auth/register
+- src/Pages/Login.jsx — POST /auth/login
+- src/Pages/Saved.jsx — GET /donations; filter by saved Mongo IDs
+- src/Pages/donor/Overview.jsx — GET /donations/mine; GET /requests/incoming
+- src/Pages/donor/AddDonation.jsx — POST /donations
+- src/Pages/donor/MyListings.jsx — GET /donations/mine; PUT /donations/:id; DELETE /donations/:id
+- src/Pages/donor/IncomingRequests.jsx — GET /requests/incoming; PATCH /requests/:id
+- src/Pages/donor/PickupSchedule.jsx — GET /requests/incoming
+- src/Pages/donor/DonationHistory.jsx — GET /requests/incoming
+- src/Pages/donor/ImpactAnalytics.jsx — GET /donations/mine
+- src/Pages/receiver/Overview.jsx — GET /requests/mine; GET /donations
+- src/Pages/receiver/NearbyDonations.jsx — GET /donations; POST /requests
+- src/Pages/receiver/MyRequests.jsx — GET /requests/mine
+- src/Pages/receiver/PickupSchedule.jsx — GET /requests/mine
+- src/Pages/receiver/DonationHistory.jsx — GET /requests/mine
+- src/Pages/receiver/SavedListings.jsx — GET /donations; filter by saved Mongo IDs
+- src/Pages/volunteer/Overview.jsx — GET /requests/assignments; GET /requests/pickups
+- src/Pages/volunteer/AvailableAssignments.jsx — GET /requests/assignments; PATCH /requests/:id/accept
+- src/Pages/volunteer/MyPickups.jsx — GET /requests/pickups; PATCH /requests/:id/collect; PATCH /requests/:id/deliver
+- src/Pages/volunteer/CollectionVerification.jsx — GET /requests/pickups; PATCH /requests/:id/collect
+- src/Pages/volunteer/DeliveryHistory.jsx — GET /requests/pickups
+- src/Pages/volunteer/Profile.jsx — GET /auth/me
+- src/Pages/admin/Overview.jsx — GET /admin/stats; GET /admin/users
+- src/Pages/admin/UserManagement.jsx — GET /admin/users; PATCH /admin/users/:id
+- src/Pages/admin/DonorVerification.jsx — GET /admin/users?role=donor&status=pending; PATCH /admin/users/:id
+- src/Pages/admin/ReceiverVerification.jsx — GET /admin/users?role=receiver&status=pending; PATCH /admin/users/:id
+- src/Pages/admin/FoodListings.jsx — GET /admin/donations; DELETE /donations/:id
+- src/Pages/admin/DonationRequests.jsx — GET /admin/requests?status=
+- src/Pages/admin/VolunteerManagement.jsx — GET /admin/users?role=volunteer; PATCH /admin/users/:id
