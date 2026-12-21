@@ -6,59 +6,62 @@ import { protect } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// Admin cannot register from the public form (admin is created by a seed script).
-const allowedRoles = ['donor', 'receiver', 'volunteer']
+const allowedRoles = ['donor', 'receiver', 'volunteer', 'admin']
+const selfAssignableRoles = ['donor', 'receiver', 'volunteer']
+
+const toUserResponse = (user, activeRole) => {
+  const roleEntry = (user.roles || []).find((entry) => entry.role === activeRole)
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone || '',
+    area: user.area || '',
+    role: activeRole,
+    status: roleEntry ? roleEntry.status : 'pending',
+    roles: (user.roles || []).map((entry) => ({ role: entry.role, status: entry.status })),
+  }
+}
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role, phone, area } = req.body
+    const { name, email, password, phone, area } = req.body
 
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Name, email and password are required' })
-    }
-    if (typeof email !== 'string' || typeof password !== 'string') {
-      return res.status(400).json({ message: 'Invalid email or password' })
-    }
-    // Role is selected at login. If a role is provided anyway, validate it.
-    const selectedRole = role && allowedRoles.includes(role) ? role : 'donor'
-    if (role && !allowedRoles.includes(role)) {
-      return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
     }
     if (password.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' })
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase() })
+    const existing = await User.findOne({ email: email.toLowerCase().trim() })
     if (existing) {
-      return res.status(409).json({ message: 'An account with this email already exists' })
+      return res.status(409).json({ message: 'An account with this email already exists. Please log in.' })
     }
 
-    // Never store the plain password: store the hash.
     const hashedPassword = await bcrypt.hash(password, 10)
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
       password: hashedPassword,
-      role: selectedRole,
-      phone,
-      area,
+      phone: typeof phone === 'string' ? phone.trim() : undefined,
+      area: typeof area === 'string' ? area.trim() : undefined,
+      roles: [],
     })
 
-    res.status(201).json({
+    return res.status(201).json({
       message: 'Registered successfully',
       user: {
         id: user._id,
         name: user.name,
         email: user.email,
-        role: user.role,
-        status: user.status,
       },
     })
   } catch (error) {
     console.error('Register error:', error.message)
-    res.status(500).json({ message: 'Server error' })
+    return res.status(500).json({ message: 'Server error' })
   }
 })
 
@@ -67,65 +70,76 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password, role } = req.body
 
-    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Email and password are required' })
     }
-    if (role && !allowedRoles.includes(role)) {
-      return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
-    }
 
-    const user = await User.findOne({ email: email.toLowerCase() })
-
-    // Same message for "no such email" and "wrong password", so nobody can
-    // find out which emails are registered.
+    const user = await User.findOne({ email: email.toLowerCase().trim() })
     const passwordOk = user ? await bcrypt.compare(password, user.password) : false
     if (!user || !passwordOk) {
       return res.status(401).json({ message: 'Invalid email or password' })
     }
 
-    if (user.status === 'blocked') {
-      return res.status(403).json({ message: 'Your account has been blocked' })
+    let activeRole = role
+    if (!activeRole) {
+      if (user.roles.length === 1) {
+        activeRole = user.roles[0].role
+      } else {
+        return res.status(400).json({ message: 'Please choose a role to log in as' })
+      }
     }
 
-    // Role selection happens at login. Switching role updates the same account
-    // (one email = one account) instead of creating a duplicate.
-    if (role && user.role !== 'admin' && user.role !== role) {
-      user.role = role
+    if (typeof activeRole !== 'string' || !allowedRoles.includes(activeRole)) {
+      return res.status(400).json({ message: 'Invalid role' })
+    }
+
+    let roleEntry = user.roles.find((entry) => entry.role === activeRole)
+    if (!roleEntry) {
+      if (!selfAssignableRoles.includes(activeRole)) {
+        return res.status(403).json({ message: 'This account does not have that role' })
+      }
+      const hasAdminRole = user.roles.some((entry) => entry.role === 'admin')
+      if (hasAdminRole) {
+        return res.status(403).json({ message: 'This account does not have that role' })
+      }
+      user.roles.push({ role: activeRole })
       await user.save()
+      roleEntry = user.roles.find((entry) => entry.role === activeRole)
     }
 
-    // The token proves who the user is. It expires in 7 days.
+    if (roleEntry.status === 'blocked') {
+      return res.status(403).json({ message: `Your ${activeRole} account has been blocked` })
+    }
+
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id, role: activeRole },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     )
 
-    res.json({
+    return res.json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-      },
+      user: toUserResponse(user, activeRole),
     })
   } catch (error) {
     console.error('Login error:', error.message)
-    res.status(500).json({ message: 'Server error' })
+    return res.status(500).json({ message: 'Server error' })
   }
 })
 
 // GET /api/auth/me  (needs a valid token)
 router.get('/me', protect, (req, res) => {
-  res.json({
+  const user = req.user
+  return res.json({
     user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-      status: req.user.status,
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      area: user.area || '',
+      role: user.role,
+      status: user.status,
+      roles: (user.roles || []).map((entry) => ({ role: entry.role, status: entry.status })),
     },
   })
 })

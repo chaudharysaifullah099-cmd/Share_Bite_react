@@ -45,8 +45,15 @@ function DashboardLayout({ role }) {
     navigate('/')
   }
 
+  const handleSwitchRole = () => {
+    logout()
+    navigate('/login')
+  }
+
   const name = user?.name || config?.person || 'User'
   const initial = (name.trim()[0] || 'U').toUpperCase()
+  const activeRole = user?.role || role
+  const activeStatus = user?.status || 'pending'
 
   return (
     <div className="dashboard-shell">
@@ -58,10 +65,18 @@ function DashboardLayout({ role }) {
           roleLabel={config?.label || 'Dashboard'}
           userName={name}
           initial={initial}
+          role={activeRole}
+          status={activeStatus}
           onMenuClick={() => setSidebarOpen(true)}
           onLogout={handleLogout}
+          onSwitchRole={handleSwitchRole}
         />
         <main className="dashboard-content">
+          {activeStatus === 'pending' ? (
+            <div className="inline-alert-success mb-4" role="status">
+              Your {activeRole} account is waiting for admin verification.
+            </div>
+          ) : null}
           <Outlet />
         </main>
       </div>

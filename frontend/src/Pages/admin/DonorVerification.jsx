@@ -10,16 +10,35 @@ function DonorVerification() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+
   const load = async () => {
-    setLoading(true); setError('')
-    try { setItems((await getAdminUsers(token, { role: 'donor', status: 'pending' }))) } catch (err) { setError(err.message) } finally { setLoading(false) }
+    setLoading(true)
+    setError('')
+    try {
+      setItems(await getAdminUsers(token, { role: 'donor', status: 'pending' }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
+
   useEffect(() => { load() }, [])
+
   const update = async (id, status) => {
-    setBusy(id); setError('')
-    try { await updateAdminUser(id, status, token); setItems((prev) => prev.filter((item) => item._id !== id)) }
-    catch (err) { setError(err.message) } finally { setBusy('') }
+    setBusy(id)
+    setError('')
+    try {
+      await updateAdminUser(id, { role: 'donor', status }, token)
+      setItems((prev) => prev.filter((item) => item._id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
   }
+
+  const roleStatus = (item) => (item.roles || []).find((r) => r.role === 'donor')?.status || 'pending'
 
   return (
     <div>
@@ -44,10 +63,10 @@ function DonorVerification() {
               {items.map((item) => (
                 <tr key={item._id}>
                   <td className="fw-semibold">{item.name}</td>
-                  <td>{item.area}</td>
-                  <td>{item.phone}</td>
+                  <td>{item.area || '-'}</td>
+                  <td>{item.phone || '-'}</td>
                   <td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '-'}</td>
-                  <td><StatusBadge status={item.status} /></td>
+                  <td><StatusBadge status={roleStatus(item)} /></td>
                   <td>
                     <div className="d-flex gap-2 flex-wrap">
                       <button type="button" className="btn btn-brand btn-sm" onClick={() => update(item._id, 'verified')} disabled={busy === item._id}>Approve</button>

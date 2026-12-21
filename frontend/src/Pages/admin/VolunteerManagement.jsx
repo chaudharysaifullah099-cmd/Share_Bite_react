@@ -6,28 +6,46 @@ import { getAdminUsers, updateAdminUser } from '../../api/adminApi'
 
 function VolunteerManagement() {
   const { token } = useContext(AuthContext)
-  const [volunteers, setVolunteers] = useState([])
+  const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+
   const load = async () => {
-    setLoading(true); setError('')
-    try { setVolunteers(await getAdminUsers(token, { role: 'volunteer' })) } catch (err) { setError(err.message) } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [])
-  const update = async (id, status) => {
-    setBusy(id); setError('')
+    setLoading(true)
+    setError('')
     try {
-      const updated = await updateAdminUser(id, status, token)
-      setVolunteers((prev) => prev.map((v) => v._id === id ? { ...v, status: updated.status } : v))
-    } catch (err) { setError(err.message) } finally { setBusy('') }
+      setItems(await getAdminUsers(token, { role: 'volunteer', status: 'pending' }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
+
+  useEffect(() => { load() }, [])
+
+  const update = async (id, status) => {
+    setBusy(id)
+    setError('')
+    try {
+      await updateAdminUser(id, { role: 'volunteer', status }, token)
+      setItems((prev) => prev.filter((item) => item._id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const roleStatus = (item) => (item.roles || []).find((r) => r.role === 'volunteer')?.status || 'pending'
 
   return (
     <div>
-      <PageHeader title="Volunteer management" description="Approve, review, and manage volunteers." />
-      {loading ? <p className="text-muted">Loading volunteers...</p> : null}
+      <PageHeader title="Volunteer management" description="Review and approve volunteer accounts." />
+      {loading ? <p className="text-muted">Loading pending volunteers...</p> : null}
       {error ? <div className="alert alert-danger d-flex justify-content-between"><span>{error}</span><button type="button" className="btn btn-brand-outline btn-sm" onClick={load}>Try again</button></div> : null}
+      {!loading && !error && items.length === 0 ? <p className="text-muted">No pending volunteer accounts.</p> : null}
       <div className="table-card">
         <div className="table-responsive">
           <table className="table table-clean mb-0">
@@ -36,27 +54,23 @@ function VolunteerManagement() {
                 <th>Name</th>
                 <th>Area</th>
                 <th>Phone</th>
+                <th>Submitted</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {volunteers.map((v) => (
-                <tr key={v._id}>
-                  <td className="fw-semibold">{v.name}</td>
-                  <td>{v.area}</td>
-                  <td>{v.phone}</td>
-                  <td><StatusBadge status={v.status} /></td>
+              {items.map((item) => (
+                <tr key={item._id}>
+                  <td className="fw-semibold">{item.name}</td>
+                  <td>{item.area || '-'}</td>
+                  <td>{item.phone || '-'}</td>
+                  <td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '-'}</td>
+                  <td><StatusBadge status={roleStatus(item)} /></td>
                   <td>
                     <div className="d-flex gap-2 flex-wrap">
-                      {v.status === 'pending' ? (
-                        <button type="button" className="btn btn-brand btn-sm" onClick={() => update(v._id, 'verified')} disabled={busy === v._id}>Approve</button>
-                      ) : null}
-                      {v.status !== 'blocked' ? (
-                        <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => update(v._id, 'blocked')} disabled={busy === v._id}>Suspend</button>
-                      ) : (
-                        <button type="button" className="btn btn-soft btn-sm" onClick={() => update(v._id, 'verified')} disabled={busy === v._id}>Reactivate</button>
-                      )}
+                      <button type="button" className="btn btn-brand btn-sm" onClick={() => update(item._id, 'verified')} disabled={busy === item._id}>Approve</button>
+                      <button type="button" className="btn btn-danger-soft btn-sm" onClick={() => update(item._id, 'blocked')} disabled={busy === item._id}>Reject</button>
                     </div>
                   </td>
                 </tr>

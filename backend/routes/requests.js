@@ -41,6 +41,9 @@ router.post('/', protect, authorize('receiver'), async (req, res) => {
     if (donation.status !== 'Active') {
       return res.status(400).json({ message: 'This donation is no longer available' })
     }
+    if (donation.donor.toString() === req.user._id.toString()) {
+      return res.status(400).json({ message: 'You cannot request your own donation' })
+    }
 
     // One receiver cannot ask for the same donation twice (unless it was declined).
     const existing = await DonationRequest.findOne({

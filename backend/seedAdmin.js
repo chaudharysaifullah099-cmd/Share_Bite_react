@@ -30,8 +30,7 @@ const run = async () => {
       name: 'Platform Operations',
       email,
       password: await bcrypt.hash(password, 10),
-      role: 'admin',
-      status: 'verified',
+      roles: [{ role: 'admin', status: 'verified' }],
     })
     console.log('Admin account created:', email.toLowerCase())
   }

@@ -13,16 +13,14 @@ const seedDonations = async () => {
       {
         name: 'Ayesha Khan',
         email: 'ayesha@example.com',
-        role: 'donor',
-        status: 'verified',
+        roles: [{ role: 'donor', status: 'verified' }],
         phone: '03001234567',
         area: 'Clifton',
       },
       {
         name: 'Bilal Ahmed',
         email: 'bilal@example.com',
-        role: 'donor',
-        status: 'verified',
+        roles: [{ role: 'donor', status: 'verified' }],
         phone: '03007654321',
         area: 'Gulshan-e-Iqbal',
       },

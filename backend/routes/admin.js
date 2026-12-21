@@ -12,6 +12,7 @@ const router = express.Router()
 router.use(protect, authorize('admin'))
 
 const roles = ['donor', 'receiver', 'volunteer', 'admin']
+const manageableRoles = ['donor', 'receiver', 'volunteer']
 const userStatuses = ['pending', 'verified', 'blocked']
 
 // Escape special characters so a search like "a+b" cannot break the regex.
@@ -26,8 +27,17 @@ router.get('/users', async (req, res) => {
     const { role, status, search } = req.query
     const filter = {}
 
-    if (typeof role === 'string' && roles.includes(role)) filter.role = role
-    if (typeof status === 'string' && userStatuses.includes(status)) filter.status = status
+    const hasRole = typeof role === 'string' && roles.includes(role)
+    const hasStatus = typeof status === 'string' && userStatuses.includes(status)
+
+    if (hasRole && hasStatus) {
+      filter.roles = { $elemMatch: { role, status } }
+    } else if (hasRole) {
+      filter['roles.role'] = role
+    } else if (hasStatus) {
+      filter['roles.status'] = status
+    }
+
     if (typeof search === 'string' && search.trim()) {
       const pattern = { $regex: escapeRegex(search.trim()), $options: 'i' }
       filter.$or = [{ name: pattern }, { email: pattern }]
@@ -41,15 +51,18 @@ router.get('/users', async (req, res) => {
   }
 })
 
-// PATCH /api/admin/users/:id  - set status: pending | verified | blocked
+// PATCH /api/admin/users/:id  - set one role's status: pending | verified | blocked
 router.patch('/users/:id', async (req, res) => {
   try {
-    const { status } = req.body
+    const { role, status } = req.body
 
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: 'Invalid user id' })
     }
-    if (!userStatuses.includes(status)) {
+    if (typeof role !== 'string' || !manageableRoles.includes(role)) {
+      return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
+    }
+    if (typeof status !== 'string' || !userStatuses.includes(status)) {
       return res.status(400).json({ message: 'Status must be pending, verified or blocked' })
     }
 
@@ -60,19 +73,23 @@ router.patch('/users/:id', async (req, res) => {
     if (user._id.toString() === req.user._id.toString()) {
       return res.status(400).json({ message: 'You cannot change your own status' })
     }
-    if (user.role === 'admin') {
+    if (user.roles.some((entry) => entry.role === 'admin')) {
       return res.status(403).json({ message: 'Admin accounts cannot be changed here' })
     }
 
-    user.status = status
+    const roleEntry = user.roles.find((entry) => entry.role === role)
+    if (!roleEntry) {
+      return res.status(404).json({ message: 'User does not have that role' })
+    }
+
+    roleEntry.status = status
     await user.save()
 
     res.json({
       id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role,
-      status: user.status,
+      roles: user.roles.map((entry) => ({ role: entry.role, status: entry.status })),
     })
   } catch (error) {
     console.error('Admin update user error:', error.message)
@@ -117,16 +134,27 @@ router.get('/requests', async (req, res) => {
 // GET /api/admin/stats  - numbers for the overview cards
 router.get('/stats', async (req, res) => {
   try {
-    const [usersByRole, donationsByStatus, requestsByStatus, pendingVerification] =
+    const [usersByRole, donationsByStatus, requestsByStatus, pendingRows, totalAccounts] =
       await Promise.all([
-        User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+        User.aggregate([
+          { $unwind: '$roles' },
+          { $group: { _id: '$roles.role', count: { $sum: 1 } } },
+        ]),
         Donation.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
         DonationRequest.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-        User.countDocuments({ status: 'pending', role: { $ne: 'admin' } }),
+        User.aggregate([
+          { $unwind: '$roles' },
+          { $match: { 'roles.status': 'pending', 'roles.role': { $ne: 'admin' } } },
+          { $count: 'count' },
+        ]),
+        User.countDocuments(),
       ])
+
+    const pendingVerification = pendingRows[0]?.count || 0
 
     res.json({
       users: toCounts(usersByRole),
+      totalAccounts,
       donations: toCounts(donationsByStatus),
       requests: toCounts(requestsByStatus),
       pendingVerification,

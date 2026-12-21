@@ -7,6 +7,7 @@ const roleOptions = [
   { value: 'donor', label: 'Donor' },
   { value: 'receiver', label: 'Receiver' },
   { value: 'volunteer', label: 'Volunteer' },
+  { value: 'admin', label: 'Admin' },
 ]
 
 function Login() {
@@ -73,23 +74,13 @@ function Login() {
 
           <form onSubmit={handleSubmit} noValidate autoComplete="off">
             <div className="mb-4">
-              <div className="form-label mb-2">Continue as</div>
-              <div className="row g-2">
+              <label htmlFor="login-role" className="form-label">Continue as</label>
+              <select id="login-role" name="role" className="form-select" value={form.role} onChange={onChange}>
                 {roleOptions.map((option) => (
-                  <div key={option.value} className="col-4">
-                    <label className={`role-select-card ${form.role === option.value ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="role"
-                        value={option.value}
-                        checked={form.role === option.value}
-                        onChange={onChange}
-                      />
-                      <div className="fw-bold" style={{ color: '#1f352b' }}>{option.label}</div>
-                    </label>
-                  </div>
+                  <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </div>
+              </select>
+              <div className="small text-muted mt-2">New to a role? Choose it and we will add it to your account. An admin will verify it.</div>
               {errors.role ? <div className="input-error">{errors.role}</div> : null}
             </div>
 

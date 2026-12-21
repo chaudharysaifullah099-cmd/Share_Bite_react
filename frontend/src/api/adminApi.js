@@ -8,8 +8,8 @@ export const getAdminUsers = (token, { role = '', status = '', search = '' } = {
   const query = params.toString()
   return apiRequest(`/admin/users${query ? `?${query}` : ''}`, { token })
 }
-export const updateAdminUser = (id, status, token) =>
-  apiRequest(`/admin/users/${id}`, { method: 'PATCH', body: { status }, token })
+export const updateAdminUser = (id, { role, status }, token) =>
+  apiRequest(`/admin/users/${id}`, { method: 'PATCH', body: { role, status }, token })
 export const getAdminDonations = (token) => apiRequest('/admin/donations', { token })
 export const getAdminRequests = (token, status = '') =>
   apiRequest(`/admin/requests${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token })

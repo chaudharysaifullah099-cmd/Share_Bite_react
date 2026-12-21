@@ -66,7 +66,7 @@ function Register() {
       })
       // Clear sensitive fields before navigating away.
       setForm(emptyForm)
-      navigate('/login', { state: { registered: true, message: 'Account created successfully. Please log in.' } })
+      navigate('/login', { state: { registered: true, message: 'Account created successfully. Please log in and choose your role (Donor, Receiver, or Volunteer).' } })
     } catch (error) {
       setServerError(error.message)
     } finally {

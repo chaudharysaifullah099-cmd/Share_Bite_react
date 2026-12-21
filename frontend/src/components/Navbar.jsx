@@ -18,7 +18,16 @@ function Navbar() {
     navigate('/')
   }
 
+  const handleSwitchRole = () => {
+    logout()
+    closeMenu()
+    navigate('/login')
+  }
+
   const dashboardPath = user ? `/${user.role}/overview` : '/login'
+  const status = user?.status || 'pending'
+  const statusClass = status === 'verified' ? 'status-approved' : status === 'blocked' ? 'status-cancelled' : 'status-pending'
+  const statusText = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Pending'
 
   return (
     <nav className="navbar navbar-expand-lg site-navbar">
@@ -67,7 +76,10 @@ function Navbar() {
             {user ? (
               <>
                 <span className="small fw-semibold text-dark d-none d-lg-inline">{user.name}</span>
+                <span className="status-badge status-active" style={{ textTransform: 'capitalize' }}>{user.role}</span>
+                <span className={`status-badge ${statusClass}`}>{statusText}</span>
                 <Link className="btn btn-brand-outline" to={dashboardPath} onClick={closeMenu}>Dashboard</Link>
+                <button type="button" className="btn btn-brand-outline" onClick={handleSwitchRole}>Switch role</button>
                 <button type="button" className="btn btn-brand" onClick={handleLogout}>Logout</button>
               </>
             ) : (

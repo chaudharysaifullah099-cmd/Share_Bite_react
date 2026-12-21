@@ -1,6 +1,9 @@
 import Icon from './Icon'
 
-function Topbar({ title, roleLabel, userName, initial, onMenuClick, onLogout }) {
+function Topbar({ title, roleLabel, userName, initial, role, status, onMenuClick, onLogout, onSwitchRole }) {
+  const statusClass = status === 'verified' ? 'status-approved' : status === 'blocked' ? 'status-cancelled' : 'status-pending'
+  const statusText = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Pending'
+
   return (
     <header className="dashboard-topbar">
       <div className="d-flex align-items-center gap-3">
@@ -13,12 +16,18 @@ function Topbar({ title, roleLabel, userName, initial, onMenuClick, onLogout }) 
         </div>
       </div>
 
-      <div className="d-flex align-items-center gap-2 gap-md-3">
+      <div className="d-flex align-items-center gap-2 gap-md-3 flex-wrap justify-content-end">
         <div className="d-none d-md-block text-end">
           <div className="fw-semibold" style={{ fontSize: '0.9rem', color: '#1f352b' }}>{userName}</div>
-          <div className="small text-muted">Karachi, Pakistan</div>
+          <div className="d-flex align-items-center gap-2 justify-content-end mt-1">
+            <span className="status-badge status-active" style={{ textTransform: 'capitalize' }}>{role || 'role'}</span>
+            <span className={`status-badge ${statusClass}`}>{statusText}</span>
+          </div>
         </div>
         <div className="avatar-circle" aria-label="User avatar">{initial}</div>
+        <button type="button" className="btn btn-brand-outline btn-sm" onClick={onSwitchRole} style={{ padding: '0.45rem 0.8rem' }}>
+          Switch role
+        </button>
         <button type="button" className="btn btn-brand-outline btn-sm" onClick={onLogout} style={{ padding: '0.45rem 0.8rem' }}>
           <Icon name="logout" size={16} />
           <span className="d-none d-sm-inline">Logout</span>
