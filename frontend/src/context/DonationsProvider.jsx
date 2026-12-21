@@ -1,30 +1,40 @@
 import { useCallback, useMemo } from 'react'
-import { DonationsContext } from './DonationsContext'
+import { AuthContext } from './AuthContext'
 import useLocalStorage from '../hooks/useLocalStorage'
-import { donations as initialDonations } from '../Data/data'
+import { apiRequest } from '../api/client'
 
-function DonationsProvider({ children }) {
-  const [donations, setDonations] = useLocalStorage('sharebite-donations', initialDonations)
+function AuthProvider({ children }) {
+  // The session keeps the JWT token and the user together: { token, user }
+  const [session, setSession] = useLocalStorage('sharebite-session', null)
 
-  const addDonation = useCallback((donation) => {
-    setDonations((prev) => [donation, ...prev])
-  }, [setDonations])
+  const user = session ? session.user : null
+  const token = session ? session.token : null
 
-  const updateDonation = useCallback((id, updates) => {
-    setDonations((prev) => prev.map((item) => (item.id === id ? { ...item, ...updates } : item)))
-  }, [setDonations])
+  // Real login: asks the backend, then saves the token and the user.
+  const login = useCallback(async (email, password) => {
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+    setSession({ token: data.token, user: data.user })
+    return data.user
+  }, [setSession])
 
-  const updateDonationStatus = useCallback((id, status) => {
-    setDonations((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)))
-  }, [setDonations])
+  // Real register: creates the account (the user must log in afterwards).
+  const register = useCallback(async (details) => {
+    return apiRequest('/auth/register', { method: 'POST', body: details })
+  }, [])
 
-  const deleteDonation = useCallback((id) => {
-    setDonations((prev) => prev.filter((item) => item.id !== id))
-  }, [setDonations])
+  const logout = useCallback(() => {
+    setSession(null)
+  }, [setSession])
 
-  const value = useMemo(() => ({ donations, addDonation, updateDonation, updateDonationStatus, deleteDonation }), [donations, addDonation, updateDonation, updateDonationStatus, deleteDonation])
+  const value = useMemo(
+    () => ({ user, token, login, register, logout }),
+    [user, token, login, register, logout]
+  )
 
-  return <DonationsContext.Provider value={value}>{children}</DonationsContext.Provider>
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-export default DonationsProvider
+export default AuthProvider

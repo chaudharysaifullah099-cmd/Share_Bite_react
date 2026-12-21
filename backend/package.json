@@ -7,7 +7,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "seed:donations": "node seedDonations.js"
+    "setup:collections": "node setupCollections.js",
+    "seed:donations": "node seedDonations.js",
+    "seed:admin": "node seedAdmin.js"
   },
   "keywords": [],
   "author": "",

@@ -21,6 +21,9 @@ const donationSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+donationSchema.index({ status: 1, category: 1, createdAt: -1 })
+donationSchema.index({ donor: 1, status: 1, createdAt: -1 })
+
 // Mongoose will create a collection named "donations" from this model.
 const Donation = mongoose.model('Donation', donationSchema)
 

@@ -18,6 +18,10 @@ const requestSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+requestSchema.index({ donation: 1, receiver: 1 })
+requestSchema.index({ status: 1, volunteer: 1, createdAt: -1 })
+requestSchema.index({ receiver: 1, status: 1, createdAt: -1 })
+
 // Mongoose will create a collection named "requests" from this model.
 const Request = mongoose.model('Request', requestSchema)
 

@@ -21,6 +21,9 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+userSchema.index({ role: 1, status: 1 })
+userSchema.index({ createdAt: -1 })
+
 // Mongoose will create a collection named "users" from this model.
 const User = mongoose.model('User', userSchema)
 
