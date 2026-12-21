@@ -1,16 +1,29 @@
-import { useState, useContext } from 'react'
+import { useState, useContext, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import Icon from '../components/Icon'
+
+const roleOptions = [
+  { value: 'donor', label: 'Donor' },
+  { value: 'receiver', label: 'Receiver' },
+  { value: 'volunteer', label: 'Volunteer' },
+]
 
 function Login() {
   const { login } = useContext(AuthContext)
   const navigate = useNavigate()
   const location = useLocation()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ email: '', password: '', role: 'donor' })
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Always start with a clean form (prevents stale autofill/state).
+  useEffect(() => {
+    setForm({ email: '', password: '', role: 'donor' })
+    setErrors({})
+    setServerError('')
+  }, [])
 
   const onChange = (e) => {
     const { name, value } = e.target
@@ -26,15 +39,15 @@ function Login() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = 'Enter a valid email.'
     if (!form.password.trim()) next.password = 'Password is required.'
     else if (form.password.trim().length < 6) next.password = 'Password must be at least 6 characters.'
+    if (!form.role) next.role = 'Please select a role.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
     setLoading(true)
     try {
-      // The backend checks the password and tells us the real role of this account.
-      const user = await login(form.email.trim(), form.password)
-      const from = location.state?.from
-      navigate(from || `/${user.role}/overview`)
+      // The backend checks the password and sets the selected role for this account.
+      const user = await login(form.email.trim(), form.password, form.role)
+      navigate(`/${user.role}/overview`)
     } catch (error) {
       setServerError(error.message)
     } finally {
@@ -58,16 +71,37 @@ function Login() {
             <div className="alert alert-danger" role="alert">{serverError}</div>
           ) : null}
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} noValidate autoComplete="off">
+            <div className="mb-4">
+              <div className="form-label mb-2">Continue as</div>
+              <div className="row g-2">
+                {roleOptions.map((option) => (
+                  <div key={option.value} className="col-4">
+                    <label className={`role-select-card ${form.role === option.value ? 'selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name="role"
+                        value={option.value}
+                        checked={form.role === option.value}
+                        onChange={onChange}
+                      />
+                      <div className="fw-bold" style={{ color: '#1f352b' }}>{option.label}</div>
+                    </label>
+                  </div>
+                ))}
+              </div>
+              {errors.role ? <div className="input-error">{errors.role}</div> : null}
+            </div>
+
             <div className="mb-3">
-              <label htmlFor="email" className="form-label">Email address</label>
-              <input id="email" name="email" type="email" className="form-control" placeholder="you@example.com" value={form.email} onChange={onChange} />
+              <label htmlFor="login-email" className="form-label">Email address</label>
+              <input id="login-email" name="email" type="email" className="form-control" placeholder="you@example.com" value={form.email} onChange={onChange} autoComplete="username" />
               {errors.email ? <div className="input-error">{errors.email}</div> : null}
             </div>
 
             <div className="mb-3">
-              <label htmlFor="password" className="form-label">Password</label>
-              <input id="password" name="password" type="password" className="form-control" placeholder="Enter your password" value={form.password} onChange={onChange} />
+              <label htmlFor="login-password" className="form-label">Password</label>
+              <input id="login-password" name="password" type="password" className="form-control" placeholder="Enter your password" value={form.password} onChange={onChange} autoComplete="current-password" />
               {errors.password ? <div className="input-error">{errors.password}</div> : null}
             </div>
 

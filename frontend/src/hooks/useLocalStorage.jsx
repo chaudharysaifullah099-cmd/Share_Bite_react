@@ -13,7 +13,11 @@ function useLocalStorage(key, initialValue) {
   })
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value))
+    if (value === null || value === undefined) {
+      localStorage.removeItem(key)
+    } else {
+      localStorage.setItem(key, JSON.stringify(value))
+    }
   }, [key, value])
 
   return [value, setValue]

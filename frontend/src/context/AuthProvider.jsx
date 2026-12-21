@@ -11,10 +11,10 @@ function AuthProvider({ children }) {
   const token = session ? session.token : null
 
   // Real login: asks the backend, then saves the token and the user.
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, role) => {
     const data = await apiRequest('/auth/login', {
       method: 'POST',
-      body: { email, password },
+      body: { email, password, role },
     })
     setSession({ token: data.token, user: data.user })
     return data.user

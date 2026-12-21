@@ -1,34 +1,34 @@
-import { useState, useContext } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useState, useContext, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import Icon from '../components/Icon'
 
-const roleOptions = [
-  { value: 'donor', label: 'Donor', desc: 'Share surplus food from your home or business.' },
-  { value: 'receiver', label: 'Receiver', desc: 'Request food for your family or community.' },
-  { value: 'volunteer', label: 'Volunteer', desc: 'Help collect and deliver food across Karachi.' },
-]
+const emptyForm = {
+  name: '',
+  organization: '',
+  email: '',
+  phone: '',
+  area: '',
+  availability: 'Weekdays',
+  password: '',
+  confirm: '',
+}
 
 function Register() {
   const { register } = useContext(AuthContext)
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const initialRole = roleOptions.some((r) => r.value === searchParams.get('role')) ? searchParams.get('role') : 'donor'
 
-  const [form, setForm] = useState({
-    role: initialRole,
-    name: '',
-    organization: '',
-    email: '',
-    phone: '',
-    area: '',
-    availability: 'Weekdays',
-    password: '',
-    confirm: '',
-  })
+  const [form, setForm] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Always open with a clean form (prevents previous user's credentials/autofill).
+  useEffect(() => {
+    setForm(emptyForm)
+    setErrors({})
+    setServerError('')
+  }, [])
 
   const onChange = (e) => {
     const { name, value } = e.target
@@ -61,10 +61,11 @@ function Register() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        role: form.role,
         phone: form.phone.trim(),
         area: form.area.trim(),
       })
+      // Clear sensitive fields before navigating away.
+      setForm(emptyForm)
       navigate('/login', { state: { registered: true, message: 'Account created successfully. Please log in.' } })
     } catch (error) {
       setServerError(error.message)
@@ -79,62 +80,39 @@ function Register() {
         <div className="auth-card" style={{ maxWidth: 760 }}>
           <div className="auth-icon"><Icon name="users" size={26} /></div>
           <h1 className="h3 text-center mb-2" style={{ color: '#183a2a', fontWeight: 800 }}>Create your ShareBite account</h1>
-          <p className="text-center text-muted mb-4">Join the Karachi community sharing food with care.</p>
+          <p className="text-center text-muted mb-4">Join the Karachi community sharing food with care. You’ll choose your role when you log in.</p>
           {serverError ? <div className="alert alert-danger" role="alert">{serverError}</div> : null}
 
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="mb-4">
-              <div className="form-label mb-2">I want to join as</div>
-              <div className="row g-3">
-                {roleOptions.map((option) => (
-                  <div key={option.value} className="col-12 col-md-4">
-                    <label className={`role-select-card ${form.role === option.value ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="role"
-                        value={option.value}
-                        checked={form.role === option.value}
-                        onChange={onChange}
-                      />
-                      <div className="fw-bold mb-1" style={{ color: '#1f352b' }}>{option.label}</div>
-                      <div className="small text-muted">{option.desc}</div>
-                    </label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+          <form onSubmit={handleSubmit} noValidate autoComplete="off">
             <div className="row g-3">
               <div className="col-12 col-md-6">
-                <label htmlFor="name" className="form-label">Full name</label>
-                <input id="name" name="name" className="form-control" value={form.name} onChange={onChange} placeholder="Your full name" />
+                <label htmlFor="register-name" className="form-label">Full name</label>
+                <input id="register-name" name="name" className="form-control" value={form.name} onChange={onChange} placeholder="Your full name" autoComplete="off" />
                 {errors.name ? <div className="input-error">{errors.name}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="organization" className="form-label">
-                  {form.role === 'volunteer' ? 'Volunteer group / reference' : form.role === 'receiver' ? 'Organization / family name' : 'Business / donor name'}
-                </label>
-                <input id="organization" name="organization" className="form-control" value={form.organization} onChange={onChange} placeholder={form.role === 'volunteer' ? 'e.g. Clifton Volunteers' : 'e.g. Al-Noor Bakery'} />
+                <label htmlFor="register-organization" className="form-label">Organization / group (optional)</label>
+                <input id="register-organization" name="organization" className="form-control" value={form.organization} onChange={onChange} placeholder="e.g. Al-Noor Bakery" autoComplete="off" />
                 {errors.organization ? <div className="input-error">{errors.organization}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="email" className="form-label">Email address</label>
-                <input id="email" name="email" type="email" className="form-control" value={form.email} onChange={onChange} placeholder="you@example.com" />
+                <label htmlFor="register-email" className="form-label">Email address</label>
+                <input id="register-email" name="email" type="email" className="form-control" value={form.email} onChange={onChange} placeholder="you@example.com" autoComplete="off" />
                 {errors.email ? <div className="input-error">{errors.email}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="phone" className="form-label">Phone number</label>
-                <input id="phone" name="phone" className="form-control" value={form.phone} onChange={onChange} placeholder="+92 3XX XXXXXXX" />
+                <label htmlFor="register-phone" className="form-label">Phone number</label>
+                <input id="register-phone" name="phone" className="form-control" value={form.phone} onChange={onChange} placeholder="+92 3XX XXXXXXX" autoComplete="off" />
                 {errors.phone ? <div className="input-error">{errors.phone}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="area" className="form-label">Area in Karachi</label>
-                <input id="area" name="area" className="form-control" value={form.area} onChange={onChange} placeholder="e.g. Gulshan-e-Iqbal" />
+                <label htmlFor="register-area" className="form-label">Area in Karachi</label>
+                <input id="register-area" name="area" className="form-control" value={form.area} onChange={onChange} placeholder="e.g. Gulshan-e-Iqbal" autoComplete="off" />
                 {errors.area ? <div className="input-error">{errors.area}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="availability" className="form-label">{form.role === 'volunteer' ? 'Availability' : 'Preferred contact time'}</label>
-                <select id="availability" name="availability" className="form-select" value={form.availability} onChange={onChange}>
+                <label htmlFor="register-availability" className="form-label">Preferred contact time</label>
+                <select id="register-availability" name="availability" className="form-select" value={form.availability} onChange={onChange}>
                   <option value="Weekdays">Weekdays</option>
                   <option value="Weekends">Weekends</option>
                   <option value="Evenings">Evenings</option>
@@ -142,13 +120,13 @@ function Register() {
                 </select>
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="password" className="form-label">Password</label>
-                <input id="password" name="password" type="password" className="form-control" value={form.password} onChange={onChange} placeholder="Create a password" />
+                <label htmlFor="register-password" className="form-label">Password</label>
+                <input id="register-password" name="password" type="password" className="form-control" value={form.password} onChange={onChange} placeholder="Create a password" autoComplete="new-password" />
                 {errors.password ? <div className="input-error">{errors.password}</div> : null}
               </div>
               <div className="col-12 col-md-6">
-                <label htmlFor="confirm" className="form-label">Confirm password</label>
-                <input id="confirm" name="confirm" type="password" className="form-control" value={form.confirm} onChange={onChange} placeholder="Repeat password" />
+                <label htmlFor="register-confirm" className="form-label">Confirm password</label>
+                <input id="register-confirm" name="confirm" type="password" className="form-control" value={form.confirm} onChange={onChange} placeholder="Repeat password" autoComplete="new-password" />
                 {errors.confirm ? <div className="input-error">{errors.confirm}</div> : null}
               </div>
             </div>

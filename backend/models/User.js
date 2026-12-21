@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ['donor', 'receiver', 'volunteer', 'admin'],
+      default: 'donor',
       required: true,
     },
     phone: { type: String, trim: true },

@@ -14,13 +14,15 @@ router.post('/register', async (req, res) => {
   try {
     const { name, email, password, role, phone, area } = req.body
 
-    if (!name || !email || !password || !role) {
-      return res.status(400).json({ message: 'Name, email, password and role are required' })
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Name, email and password are required' })
     }
     if (typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Invalid email or password' })
     }
-    if (!allowedRoles.includes(role)) {
+    // Role is selected at login. If a role is provided anyway, validate it.
+    const selectedRole = role && allowedRoles.includes(role) ? role : 'donor'
+    if (role && !allowedRoles.includes(role)) {
       return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
     }
     if (password.length < 6) {
@@ -39,7 +41,7 @@ router.post('/register', async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role,
+      role: selectedRole,
       phone,
       area,
     })
@@ -63,10 +65,13 @@ router.post('/register', async (req, res) => {
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body
+    const { email, password, role } = req.body
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required' })
+    }
+    if (role && !allowedRoles.includes(role)) {
+      return res.status(400).json({ message: 'Role must be donor, receiver or volunteer' })
     }
 
     const user = await User.findOne({ email: email.toLowerCase() })
@@ -80,6 +85,13 @@ router.post('/login', async (req, res) => {
 
     if (user.status === 'blocked') {
       return res.status(403).json({ message: 'Your account has been blocked' })
+    }
+
+    // Role selection happens at login. Switching role updates the same account
+    // (one email = one account) instead of creating a duplicate.
+    if (role && user.role !== 'admin' && user.role !== role) {
+      user.role = role
+      await user.save()
     }
 
     // The token proves who the user is. It expires in 7 days.
