@@ -30,8 +30,8 @@ function ForgotPassword() {
           <p className="text-center text-muted mb-4">Password reset is not currently available in the backend.</p>
 
           {sent ? (
-            <div className="inline-alert-success mb-4" role="status">
-              <strong>Reset link sent!</strong> If an account exists for <span className="fw-semibold">{email}</span>, you&apos;ll receive password reset instructions.
+            <div className="alert alert-info mb-4" role="status">
+              Password reset is not available yet. Please contact the ShareBite team for help.
             </div>
           ) : null}
 

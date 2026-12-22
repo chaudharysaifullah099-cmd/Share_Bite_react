@@ -36,12 +36,12 @@ function ProfileSettings({ role }) {
               <input id="area" name="area" className="form-control" value={user?.area || ''} readOnly />
             </div>
             <div className="col-12 col-md-6">
-              <label htmlFor="organization" className="form-label">Organization (optional)</label>
-              <input id="organization" name="organization" className="form-control" value="" readOnly />
+              <label htmlFor="role" className="form-label">Role</label>
+              <input id="role" name="role" className="form-control" value={roleLabels[user?.role] || user?.role || ''} readOnly />
             </div>
             <div className="col-12 col-md-6">
-              <label htmlFor="availability" className="form-label">Availability / preferred time</label>
-              <input id="status" className="form-control" value={user?.status || ''} readOnly />
+              <label htmlFor="profile-status" className="form-label">Account status</label>
+              <input id="profile-status" className="form-control" value={user?.status || ''} readOnly />
             </div>
           </div>
         </form>

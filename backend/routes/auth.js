@@ -31,8 +31,8 @@ router.post('/register', async (req, res) => {
     if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Name, email and password are required' })
     }
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' })
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters and include a letter and a number' })
     }
 
     const existing = await User.findOne({ email: email.toLowerCase().trim() })

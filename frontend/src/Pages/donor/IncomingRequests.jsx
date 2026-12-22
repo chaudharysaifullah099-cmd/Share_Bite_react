@@ -42,7 +42,7 @@ function IncomingRequests() {
                     <StatusBadge status={req.status} />
                   </div>
                   <p className="mb-1"><span className="text-muted">Receiver:</span> <span className="fw-semibold">{req.receiver?.name}</span></p>
-                  <p className="mb-1 text-muted">Pickup: {req.donation?.pickup} • {req.donation?.place}</p>
+                  <p className="mb-1 text-muted">Pickup: {req.donation?.pickup} · {req.donation?.place}</p>
                   <p className="mb-0 text-muted small">Note: {req.note || 'No note provided.'}</p>
                 </div>
                 <div className="d-flex gap-2 align-items-start flex-shrink-0">

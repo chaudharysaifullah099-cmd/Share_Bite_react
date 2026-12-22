@@ -1,7 +1,7 @@
 // One small helper for every call to the backend.
 // Usage: await apiRequest('/donations')
 //        await apiRequest('/donations', { method: 'POST', body: {...}, token })
-const API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '')
 
 export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const headers = {}

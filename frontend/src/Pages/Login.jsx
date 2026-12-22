@@ -38,8 +38,7 @@ function Login() {
     const next = {}
     if (!form.email.trim()) next.email = 'Email is required.'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = 'Enter a valid email.'
-    if (!form.password.trim()) next.password = 'Password is required.'
-    else if (form.password.trim().length < 6) next.password = 'Password must be at least 6 characters.'
+    if (!form.password) next.password = 'Password is required.'
     if (!form.role) next.role = 'Please select a role.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
@@ -48,7 +47,12 @@ function Login() {
     try {
       // The backend checks the password and sets the selected role for this account.
       const user = await login(form.email.trim(), form.password, form.role)
-      navigate(`/${user.role}/overview`)
+      const from = location.state?.from
+      if (typeof from === 'string' && from.startsWith('/') && user.role === 'receiver') {
+        navigate(from, { replace: true })
+      } else {
+        navigate(`/${user.role}/overview`)
+      }
     } catch (error) {
       setServerError(error.message)
     } finally {

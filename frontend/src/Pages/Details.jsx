@@ -22,6 +22,11 @@ function Details() {
 
   useEffect(() => {
     let active = true
+    setLoading(true)
+    setError('')
+    setImgError(false)
+    setJustRequested(false)
+    setRequestError('')
     getDonation(id)
       .then((data) => { if (active) setItem(data) })
       .catch((err) => { if (active) setError(err.message) })
@@ -64,7 +69,11 @@ function Details() {
       await createRequest(item._id, 'Requested from listing details.', token)
       setJustRequested(true)
     } catch (err) {
-      setRequestError(err.message)
+      if (err.message && err.message.toLowerCase().includes('already requested')) {
+        setJustRequested(true)
+      } else {
+        setRequestError(err.message)
+      }
     } finally {
       setRequestLoading(false)
     }
@@ -140,7 +149,7 @@ function Details() {
             {requestError ? <div className="alert alert-danger" role="alert">{requestError}</div> : null}
 
             <div className="d-flex flex-wrap gap-3">
-              <button type="button" className="btn btn-brand" onClick={handleRequest} disabled={requestLoading || alreadyRequested || item.status === 'Collected'}>
+              <button type="button" className="btn btn-brand" onClick={handleRequest} disabled={requestLoading || alreadyRequested || item.status === 'Collected' || (user && user.role !== 'receiver')}>
                 <Icon name="heart" size={16} />
                 {requestLoading ? 'Sending...' : alreadyRequested ? 'Requested' : 'Request this food'}
               </button>

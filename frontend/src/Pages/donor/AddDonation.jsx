@@ -4,9 +4,11 @@ import { categories } from '../../Data/data'
 import PageHeader from '../../components/PageHeader'
 import Icon from '../../components/Icon'
 import { createDonation } from '../../api/donationsApi'
+import { DonationsContext } from '../../context/DonationsContext'
 
 function AddDonation() {
   const { user, token } = useContext(AuthContext)
+  const { reload } = useContext(DonationsContext)
   const [form, setForm] = useState({
     title: '',
     category: 'Bakery',
@@ -57,6 +59,7 @@ function AddDonation() {
       }, token)
       setSuccess('Donation added successfully! Your listing is now visible to receivers in Karachi.')
       setForm({ title: '', category: 'Bakery', quantity: '', pickup: '', address: '', description: '' })
+      reload()
     } catch (err) {
       setServerError(err.message)
     } finally {

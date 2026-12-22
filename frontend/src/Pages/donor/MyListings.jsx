@@ -5,9 +5,11 @@ import StatusBadge from '../../components/StatusBadge'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icon'
 import { getMyDonations, updateDonation, deleteDonation } from '../../api/donationsApi'
+import { DonationsContext } from '../../context/DonationsContext'
 
 function MyListings() {
   const { token } = useContext(AuthContext)
+  const { reload } = useContext(DonationsContext)
   const [mine, setMine] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -32,12 +34,13 @@ function MyListings() {
       const updated = await updateDonation(id, { title: editValue.trim() }, token)
       setMine((prev) => prev.map((item) => item._id === id ? updated : item))
       setEditingId(null)
+      reload()
     } catch (err) { setServerError(err.message) }
   }
   const remove = async (id) => {
     if (!window.confirm('Delete this donation?')) return
     setServerError('')
-    try { await deleteDonation(id, token); setMine((prev) => prev.filter((item) => item._id !== id)) }
+    try { await deleteDonation(id, token); setMine((prev) => prev.filter((item) => item._id !== id)); reload() }
     catch (err) { setServerError(err.message) }
   }
 

@@ -43,8 +43,10 @@ function Register() {
     if (!form.phone.trim()) next.phone = 'Phone number is required.'
     else if (!/^\+92\s?\d{3}\s?\d{7}$/.test(form.phone.trim())) next.phone = 'Use format +92 3XX XXXXXXX.'
     if (!form.area.trim()) next.area = 'Area is required.'
-    if (!form.password.trim()) next.password = 'Password is required.'
-    else if (form.password.length < 6) next.password = 'Password must be at least 6 characters.'
+    if (!form.password) next.password = 'Password is required.'
+    else if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
+      next.password = 'Password must be at least 8 characters and include a letter and a number'
+    }
     if (form.confirm !== form.password) next.confirm = 'Passwords do not match.'
     return next
   }
@@ -80,7 +82,7 @@ function Register() {
         <div className="auth-card" style={{ maxWidth: 760 }}>
           <div className="auth-icon"><Icon name="users" size={26} /></div>
           <h1 className="h3 text-center mb-2" style={{ color: '#183a2a', fontWeight: 800 }}>Create your ShareBite account</h1>
-          <p className="text-center text-muted mb-4">Join the Karachi community sharing food with care. You’ll choose your role when you log in.</p>
+          <p className="text-center text-muted mb-4">Join the Karachi community sharing food with care. You'll choose your role when you log in.</p>
           {serverError ? <div className="alert alert-danger" role="alert">{serverError}</div> : null}
 
           <form onSubmit={handleSubmit} noValidate autoComplete="off">
@@ -122,6 +124,7 @@ function Register() {
               <div className="col-12 col-md-6">
                 <label htmlFor="register-password" className="form-label">Password</label>
                 <input id="register-password" name="password" type="password" className="form-control" value={form.password} onChange={onChange} placeholder="Create a password" autoComplete="new-password" />
+                <div className="form-text">At least 8 characters, with a letter and a number.</div>
                 {errors.password ? <div className="input-error">{errors.password}</div> : null}
               </div>
               <div className="col-12 col-md-6">

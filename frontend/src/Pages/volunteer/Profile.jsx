@@ -37,8 +37,8 @@ function Profile() {
               <input id="area" name="area" className="form-control" value={profile.area || ''} readOnly />
             </div>
             <div className="col-12 col-md-6">
-              <label htmlFor="availability" className="form-label">Availability</label>
-              <input id="status" className="form-control" value={profile.status} readOnly />
+              <label htmlFor="profile-status" className="form-label">Account status</label>
+              <input id="profile-status" className="form-control" value={profile.status} readOnly />
             </div>
           </div>
         </form> : null}
