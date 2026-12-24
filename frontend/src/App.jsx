@@ -46,6 +46,7 @@ import AdminFoodListings from './Pages/admin/FoodListings'
 import AdminDonationRequests from './Pages/admin/DonationRequests'
 import AdminVolunteerManagement from './Pages/admin/VolunteerManagement'
 import ProfileSettings from './Pages/ProfileSettings'
+import Notifications from './Pages/Notifications'
 
 function App() {
   return (
@@ -81,6 +82,7 @@ function App() {
         <Route path="pickup-schedule" element={<DonorPickupSchedule />} />
         <Route path="donation-history" element={<DonorDonationHistory />} />
         <Route path="impact-analytics" element={<DonorImpactAnalytics />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfileSettings role="donor" />} />
       </Route>
 
@@ -99,6 +101,7 @@ function App() {
         <Route path="pickup-schedule" element={<ReceiverPickupSchedule />} />
         <Route path="donation-history" element={<ReceiverDonationHistory />} />
         <Route path="saved-listings" element={<ReceiverSavedListings />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfileSettings role="receiver" />} />
       </Route>
 
@@ -116,6 +119,7 @@ function App() {
         <Route path="my-pickups" element={<VolunteerMyPickups />} />
         <Route path="collection-verification" element={<VolunteerCollectionVerification />} />
         <Route path="delivery-history" element={<VolunteerDeliveryHistory />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<VolunteerProfile />} />
       </Route>
 
@@ -135,6 +139,7 @@ function App() {
         <Route path="food-listings" element={<AdminFoodListings />} />
         <Route path="donation-requests" element={<AdminDonationRequests />} />
         <Route path="volunteer-management" element={<AdminVolunteerManagement />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfileSettings role="admin" />} />
       </Route>
     </Routes>

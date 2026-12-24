@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit'
 import User from '../models/User.js'
 import { protect } from '../middleware/auth.js'
 import { sendMail } from '../utils/mailer.js'
+import { notify } from '../utils/notify.js'
 
 const router = express.Router()
 
@@ -108,6 +109,24 @@ router.post('/login', async (req, res) => {
       user.roles.push({ role: activeRole })
       await user.save()
       roleEntry = user.roles.find((entry) => entry.role === activeRole)
+
+      const adminLinks = {
+        donor: '/admin/donor-verification',
+        receiver: '/admin/receiver-verification',
+        volunteer: '/admin/volunteer-management',
+      }
+      const admins = await User.find({ 'roles.role': 'admin' }).select('_id')
+      await Promise.all(
+        admins.map((admin) =>
+          notify({
+            user: admin._id,
+            role: 'admin',
+            type: 'role_requested',
+            message: `${user.name} wants to become a ${activeRole}`,
+            link: adminLinks[activeRole] || '/admin/user-management',
+          })
+        )
+      )
     }
 
     if (roleEntry.status === 'blocked') {
@@ -204,6 +223,89 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
   } catch (error) {
     console.error('Forgot password error:', error.message)
     return res.status(200).json(genericMessage)
+  }
+})
+
+// PUT /api/auth/profile
+router.put('/profile', protect, async (req, res) => {
+  try {
+    const { name, phone, area } = req.body || {}
+
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 60) {
+      return res.status(400).json({ message: 'Name must be between 2 and 60 characters' })
+    }
+    if (phone !== undefined && phone !== '' && (typeof phone !== 'string' || !/^[\d\s+-]+$/.test(phone) || phone.length > 20)) {
+      return res.status(400).json({ message: 'Phone can contain only digits, spaces, + and - (max 20 characters)' })
+    }
+    if (area !== undefined && area !== '' && (typeof area !== 'string' || area.trim().length > 60)) {
+      return res.status(400).json({ message: 'Area must be 60 characters or less' })
+    }
+
+    const user = await User.findById(req.user._id)
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+
+    user.name = name.trim()
+    user.phone = typeof phone === 'string' ? phone.trim() : ''
+    user.area = typeof area === 'string' ? area.trim() : ''
+    await user.save()
+
+    const roleEntry = (user.roles || []).find((entry) => entry.role === req.user.role)
+    return res.json({
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || '',
+        area: user.area || '',
+        role: req.user.role,
+        status: roleEntry ? roleEntry.status : req.user.status,
+        roles: (user.roles || []).map((entry) => ({ role: entry.role, status: entry.status })),
+      },
+    })
+  } catch (error) {
+    console.error('Update profile error:', error.message)
+    return res.status(500).json({ message: 'Server error' })
+  }
+})
+
+// PUT /api/auth/password
+router.put('/password', protect, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {}
+
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      return res.status(400).json({ message: 'Current password is required' })
+    }
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({ message: passwordRuleMessage })
+    }
+
+    const user = await User.findById(req.user._id)
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+
+    const passwordOk = await bcrypt.compare(currentPassword, user.password)
+    if (!passwordOk) {
+      return res.status(400).json({ message: 'Current password is incorrect' })
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10)
+    user.passwordChangedAt = new Date()
+    await user.save()
+
+    const token = jwt.sign(
+      { id: user._id, role: req.user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    )
+
+    return res.json({ message: 'Password updated successfully.', token })
+  } catch (error) {
+    console.error('Change password error:', error.message)
+    return res.status(500).json({ message: 'Server error' })
   }
 })
 

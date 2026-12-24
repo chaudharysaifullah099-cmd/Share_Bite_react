@@ -13,6 +13,8 @@ const donationSchema = new mongoose.Schema(
     place: { type: String, required: true, trim: true },
     km: { type: Number, min: 0, default: 0 },
     img: { type: String, default: '/images/card1.jpg' },
+    lat: { type: Number, min: -90, max: 90 },
+    lng: { type: Number, min: -180, max: 180 },
     description: { type: String, default: '', trim: true },
     status: { type: String, enum: ['Active', 'Collected'], default: 'Active' },
     // Which user (donor) created this donation.

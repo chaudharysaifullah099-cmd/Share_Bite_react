@@ -7,6 +7,7 @@ import App from './App.jsx'
 import SavedProvider from './context/SavedProvider'
 import AuthProvider from './context/AuthProvider'
 import DonationsProvider from './context/DonationsProvider'
+import NotificationsProvider from './context/NotificationsProvider'
 import ScrollToTop from './components/ScrollToTop'
 
 createRoot(document.getElementById('root')).render(
@@ -14,10 +15,12 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <DonationsProvider>
-          <SavedProvider>
-            <ScrollToTop />
-            <App />
-          </SavedProvider>
+          <NotificationsProvider>
+            <SavedProvider>
+              <ScrollToTop />
+              <App />
+            </SavedProvider>
+          </NotificationsProvider>
         </DonationsProvider>
       </AuthProvider>
     </BrowserRouter>

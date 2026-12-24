@@ -10,10 +10,14 @@ const categories = ['Bakery', 'Prepared Meals', 'Produce']
 const statuses = ['Active', 'Collected']
 const requiredFields = ['title', 'category', 'quantity', 'pickup', 'place']
 const textFields = ['title', 'category', 'quantity', 'pickup', 'place', 'img', 'description', 'status']
-const editableFields = [...textFields, 'km']
+const allowedImages = new Set(['/images/card1.jpg', '/images/card2.jpg', '/images/card3.jpg'])
+const editableFields = [...textFields, 'km', 'lat', 'lng']
 
 // Escape special characters so a search like "a+b" cannot break the regex.
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const isValidImage = (img) =>
+  typeof img === 'string' && (allowedImages.has(img) || img.startsWith('https://res.cloudinary.com/'))
 
 // Returns an error message, or null when the input is fine.
 // requireAll = true for create, false for update (only given fields are checked).
@@ -35,8 +39,26 @@ const validateFields = (body, requireAll) => {
   if (body.status !== undefined && !statuses.includes(body.status)) {
     return 'Status must be Active or Collected'
   }
+  if (body.img !== undefined && !isValidImage(body.img)) {
+    return 'Invalid image'
+  }
   if (body.km !== undefined && (body.km === '' || Number.isNaN(Number(body.km)) || Number(body.km) < 0)) {
     return 'km must be a number 0 or more'
+  }
+
+  const hasLat = body.lat !== undefined
+  const hasLng = body.lng !== undefined
+  if (hasLat !== hasLng) {
+    return 'lat and lng must be provided together'
+  }
+  if (hasLat || hasLng) {
+    const lat = body.lat
+    const lng = body.lng
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return 'lat and lng must be valid numbers'
+    }
+    if (lat < -90 || lat > 90) return 'lat must be between -90 and 90'
+    if (lng < -180 || lng > 180) return 'lng must be between -180 and 180'
   }
   return null
 }
@@ -48,6 +70,8 @@ const pickFields = (body) => {
     if (body[field] !== undefined) data[field] = body[field]
   }
   if (data.km !== undefined) data.km = Number(data.km)
+  if (data.lat !== undefined) data.lat = Number(data.lat)
+  if (data.lng !== undefined) data.lng = Number(data.lng)
   return data
 }
 

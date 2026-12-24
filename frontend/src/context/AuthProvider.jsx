@@ -29,6 +29,14 @@ function AuthProvider({ children }) {
     setSession(null)
   }, [setSession])
 
+  const updateUser = useCallback((nextUser) => {
+    setSession((prev) => (prev ? { ...prev, user: nextUser } : prev))
+  }, [setSession])
+
+  const setToken = useCallback((nextToken) => {
+    setSession((prev) => (prev ? { ...prev, token: nextToken } : prev))
+  }, [setSession])
+
   useEffect(() => {
     const handleUnauthorized = () => {
       setSession(null)
@@ -39,8 +47,8 @@ function AuthProvider({ children }) {
   }, [setSession])
 
   const value = useMemo(
-    () => ({ user, token, login, register, logout }),
-    [user, token, login, register, logout]
+    () => ({ user, token, login, register, logout, updateUser, setToken }),
+    [user, token, login, register, logout, updateUser, setToken]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

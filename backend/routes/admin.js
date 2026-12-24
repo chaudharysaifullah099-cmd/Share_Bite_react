@@ -5,6 +5,7 @@ import Donation from '../models/Donation.js'
 import DonationRequest from '../models/Request.js'
 import { protect } from '../middleware/auth.js'
 import { authorize } from '../middleware/role.js'
+import { notify } from '../utils/notify.js'
 
 const router = express.Router()
 
@@ -84,6 +85,22 @@ router.patch('/users/:id', async (req, res) => {
 
     roleEntry.status = status
     await user.save()
+
+    const roleOverviewLinks = {
+      donor: '/donor/overview',
+      receiver: '/receiver/overview',
+      volunteer: '/volunteer/overview',
+      admin: '/admin/overview',
+    }
+
+    await notify({
+      user: user._id,
+      role,
+      type: 'role_status_changed',
+      message: `Your ${role} account is now ${status}`,
+      link: roleOverviewLinks[role] || '/',
+      email: true,
+    })
 
     res.json({
       id: user._id,

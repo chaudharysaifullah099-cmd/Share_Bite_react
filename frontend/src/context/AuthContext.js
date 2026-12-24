@@ -6,4 +6,6 @@ export const AuthContext = createContext({
   login: () => {},
   register: () => {},
   logout: () => {},
+  updateUser: () => {},
+  setToken: () => {},
 })

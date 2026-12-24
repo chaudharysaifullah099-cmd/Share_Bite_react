@@ -6,6 +6,7 @@ import { getDonation } from '../api/donationsApi'
 import { createRequest } from '../api/requestsApi'
 import Icon from '../components/Icon'
 import StatusBadge from '../components/StatusBadge'
+import MapView from '../components/MapView'
 
 function Details() {
   const { id } = useParams()
@@ -140,6 +141,13 @@ function Details() {
                 </div>
               </div>
             </div>
+
+            {typeof item.lat === 'number' && typeof item.lng === 'number' ? (
+              <div className="mb-4">
+                <h2 className="h6 mb-2" style={{ color: '#1f352b', fontWeight: 700 }}>Pickup location</h2>
+                <MapView markers={[{ lat: item.lat, lng: item.lng, title: item.title }]} height={260} />
+              </div>
+            ) : null}
 
             {alreadyRequested ? (
               <div className="inline-alert-success mb-3">

@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import NotificationBell from './NotificationBell'
 
 function Topbar({ title, roleLabel, userName, initial, role, status, onMenuClick, onLogout, onSwitchRole }) {
   const statusClass = status === 'verified' ? 'status-approved' : status === 'blocked' ? 'status-cancelled' : 'status-pending'
@@ -17,6 +18,7 @@ function Topbar({ title, roleLabel, userName, initial, role, status, onMenuClick
       </div>
 
       <div className="d-flex align-items-center gap-2 gap-md-3 flex-wrap justify-content-end">
+        <NotificationBell />
         <div className="d-none d-md-block text-end">
           <div className="fw-semibold" style={{ fontSize: '0.9rem', color: '#1f352b' }}>{userName}</div>
           <div className="d-flex align-items-center gap-2 justify-content-end mt-1">

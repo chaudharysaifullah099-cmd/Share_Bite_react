@@ -8,6 +8,8 @@ import authRoutes from './routes/auth.js'
 import donationRoutes from './routes/donations.js'
 import requestRoutes from './routes/requests.js'
 import adminRoutes from './routes/admin.js'
+import uploadsRoutes from './routes/uploads.js'
+import notificationRoutes from './routes/notifications.js'
 import sanitize from './middleware/sanitize.js'
 
 const app = express()
@@ -91,6 +93,8 @@ app.use('/api/auth', authRoutes)
 app.use('/api/donations', donationRoutes)
 app.use('/api/requests', requestRoutes)
 app.use('/api/admin', adminRoutes)
+app.use('/api/uploads', uploadsRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 // JSON 404 for unknown /api routes
 app.use('/api', (_req, res) => {

@@ -1,6 +1,7 @@
 import { useState, useContext } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import Icon from './Icon'
+import NotificationBell from './NotificationBell'
 import { AuthContext } from '../context/AuthContext'
 
 const linkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`
@@ -75,6 +76,7 @@ function Navbar() {
           <div className="d-flex flex-column flex-lg-row gap-2 align-items-lg-center">
             {user ? (
               <>
+                <NotificationBell />
                 <span className="small fw-semibold text-dark d-none d-lg-inline">{user.name}</span>
                 <span className="status-badge status-active" style={{ textTransform: 'capitalize' }}>{user.role}</span>
                 <span className={`status-badge ${statusClass}`}>{statusText}</span>

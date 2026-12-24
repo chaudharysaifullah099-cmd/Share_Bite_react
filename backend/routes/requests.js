@@ -4,6 +4,7 @@ import DonationRequest from '../models/Request.js'
 import Donation from '../models/Donation.js'
 import { protect } from '../middleware/auth.js'
 import { authorize } from '../middleware/role.js'
+import { notify } from '../utils/notify.js'
 
 const router = express.Router()
 
@@ -59,6 +60,14 @@ router.post('/', protect, authorize('receiver'), async (req, res) => {
       donation: donationId,
       receiver: req.user._id,
       note,
+    })
+
+    await notify({
+      user: donation.donor,
+      role: 'donor',
+      type: 'request_created',
+      message: `${req.user.name} requested ${donation.title}`,
+      link: '/donor/incoming-requests',
     })
 
     const created = await withDetails(DonationRequest.findById(request._id))
@@ -149,6 +158,15 @@ router.patch('/:id', protect, authorize('donor'), async (req, res) => {
     request.status = status
     await request.save()
 
+    await notify({
+      user: request.receiver,
+      role: 'receiver',
+      type: status === 'Approved' ? 'request_approved' : 'request_declined',
+      message: `Your request for ${donation.title} was ${status.toLowerCase()}`,
+      link: '/receiver/my-requests',
+      email: status === 'Approved',
+    })
+
     const updated = await withDetails(DonationRequest.findById(request._id))
     res.json(updated)
   } catch (error) {
@@ -170,8 +188,31 @@ router.patch('/:id/accept', protect, authorize('volunteer'), async (req, res) =>
       return res.status(409).json({ message: 'This assignment is not available' })
     }
 
-    const updated = await withDetails(DonationRequest.findById(request._id))
-    res.json(updated)
+    const populated = await withDetails(DonationRequest.findById(request._id))
+    const donationTitle = populated?.donation?.title || 'a donation'
+    const donorId = populated?.donation?.donor?._id || populated?.donation?.donor
+    const receiverId = populated?.receiver?._id || populated?.receiver
+
+    if (donorId) {
+      await notify({
+        user: donorId,
+        role: 'donor',
+        type: 'request_accepted',
+        message: `${req.user.name} accepted the pickup for ${donationTitle}`,
+        link: '/donor/pickup-schedule',
+      })
+    }
+    if (receiverId) {
+      await notify({
+        user: receiverId,
+        role: 'receiver',
+        type: 'request_accepted',
+        message: `${req.user.name} accepted the pickup for ${donationTitle}`,
+        link: '/receiver/pickup-schedule',
+      })
+    }
+
+    res.json(populated)
   } catch (error) {
     console.error('Accept request error:', error.message)
     res.status(500).json({ message: 'Server error' })
@@ -194,6 +235,29 @@ router.patch('/:id/collect', protect, authorize('volunteer'), async (req, res) =
     await Donation.findByIdAndUpdate(request.donation, { status: 'Collected' })
 
     const updated = await withDetails(DonationRequest.findById(request._id))
+    const donationTitle = updated?.donation?.title || 'a donation'
+    const donorId = updated?.donation?.donor?._id || updated?.donation?.donor
+    const receiverId = updated?.receiver?._id || updated?.receiver
+
+    if (receiverId) {
+      await notify({
+        user: receiverId,
+        role: 'receiver',
+        type: 'request_collected',
+        message: `${donationTitle} has been collected by ${req.user.name}`,
+        link: '/receiver/pickup-schedule',
+      })
+    }
+    if (donorId) {
+      await notify({
+        user: donorId,
+        role: 'donor',
+        type: 'request_collected',
+        message: `${donationTitle} has been collected by ${req.user.name}`,
+        link: '/donor/pickup-schedule',
+      })
+    }
+
     res.json(updated)
   } catch (error) {
     console.error('Collect request error:', error.message)
@@ -214,6 +278,30 @@ router.patch('/:id/deliver', protect, authorize('volunteer'), async (req, res) =
     }
 
     const updated = await withDetails(DonationRequest.findById(request._id))
+    const donationTitle = updated?.donation?.title || 'a donation'
+    const donorId = updated?.donation?.donor?._id || updated?.donation?.donor
+    const receiverId = updated?.receiver?._id || updated?.receiver
+
+    if (receiverId) {
+      await notify({
+        user: receiverId,
+        role: 'receiver',
+        type: 'request_delivered',
+        message: `${donationTitle} was delivered`,
+        link: '/receiver/donation-history',
+        email: true,
+      })
+    }
+    if (donorId) {
+      await notify({
+        user: donorId,
+        role: 'donor',
+        type: 'request_delivered',
+        message: `${donationTitle} was delivered`,
+        link: '/donor/donation-history',
+      })
+    }
+
     res.json(updated)
   } catch (error) {
     console.error('Deliver request error:', error.message)

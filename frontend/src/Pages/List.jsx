@@ -1,13 +1,15 @@
-import { useState, useRef, useContext, useMemo } from 'react'
+﻿import { useState, useRef, useContext, useMemo } from 'react'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'
 import { categories } from '../Data/data'
 import Icon from '../components/Icon'
+import MapView from '../components/MapView'
 
 function List() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
+  const [view, setView] = useState('list')
   const searchRef = useRef(null)
   const { savedIds, toggleSaved } = useContext(SavedContext)
   const { donations, loading, error, reload } = useContext(DonationsContext)
@@ -20,6 +22,17 @@ function List() {
       return matchesSearch && matchesCategory
     })
   }, [search, category, donations])
+
+  const mapMarkers = useMemo(() => (
+    filtered
+      .filter((item) => typeof item.lat === 'number' && typeof item.lng === 'number')
+      .map((item) => ({
+        lat: item.lat,
+        lng: item.lng,
+        title: item.title,
+        link: `/details/${item._id}`,
+      }))
+  ), [filtered])
 
   return (
     <div>
@@ -39,15 +52,21 @@ function List() {
                 <h2 className="h5 mb-1" style={{ color: '#1f352b', fontWeight: 700 }}>All donations</h2>
                 <p className="small-note mb-0">{filtered.length} listing{filtered.length === 1 ? '' : 's'} available</p>
               </div>
-              {/* useRef: puts the cursor in the search box, no page reload */}
-              <button
-                type="button"
-                className="btn btn-brand-outline btn-sm"
-                onClick={() => searchRef.current.focus()}
-              >
-                <Icon name="search" size={16} />
-                Go to Search
-              </button>
+              <div className="d-flex gap-2 flex-wrap">
+                <div className="btn-group" role="group" aria-label="View mode">
+                  <button type="button" className={`btn btn-sm ${view === 'list' ? 'btn-brand' : 'btn-brand-outline'}`} onClick={() => setView('list')}>List</button>
+                  <button type="button" className={`btn btn-sm ${view === 'map' ? 'btn-brand' : 'btn-brand-outline'}`} onClick={() => setView('map')}>Map</button>
+                </div>
+                {/* useRef: puts the cursor in the search box, no page reload */}
+                <button
+                  type="button"
+                  className="btn btn-brand-outline btn-sm"
+                  onClick={() => searchRef.current.focus()}
+                >
+                  <Icon name="search" size={16} />
+                  Go to Search
+                </button>
+              </div>
             </div>
 
             <div className="row g-3">
@@ -94,6 +113,13 @@ function List() {
               <div className="empty-state-icon"><Icon name="search" size={26} /></div>
               <h3>No donations found</h3>
               <p>Try a different search term or category to see more listings.</p>
+            </div>
+          ) : view === 'map' ? (
+            <div>
+              {mapMarkers.length === 0 ? (
+                <div className="alert alert-info mb-3">No donations with map coordinates in this view.</div>
+              ) : null}
+              <MapView markers={mapMarkers} height={420} />
             </div>
           ) : (
             <div className="row g-4">
