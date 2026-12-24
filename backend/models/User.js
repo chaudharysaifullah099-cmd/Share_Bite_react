@@ -24,6 +24,9 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
     area: { type: String, trim: true },
     roles: { type: [roleEntrySchema], default: [] },
+    resetPasswordToken: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
+    passwordChangedAt: { type: Date },
   },
   { timestamps: true }
 )

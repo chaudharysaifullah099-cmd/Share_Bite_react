@@ -20,6 +20,10 @@ export const protect = async (req, res, next) => {
       return res.status(401).json({ message: 'User no longer exists' })
     }
 
+    if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
+      return res.status(401).json({ message: 'Password was changed, please log in again' })
+    }
+
     const activeRole = decoded.role
     const roleEntry = (user.roles || []).find((entry) => entry.role === activeRole)
     if (!roleEntry) {
