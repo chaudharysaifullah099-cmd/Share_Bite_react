@@ -1,4 +1,4 @@
-# ShareBite Manual Test Checklist
+﻿# ShareBite Manual Test Checklist
 
 Use two terminals (backend + frontend). Test with fresh accounts you create.
 
@@ -26,11 +26,40 @@ Use two terminals (backend + frontend). Test with fresh accounts you create.
 - [ ] Login as Volunteer role with same account: works.
 - [ ] Wrong password shows backend error (no crash).
 
+## Forgot password / reset password
+- [ ] From Login, click "Forgot password?" and open `/forgot-password`.
+- [ ] Submit empty/invalid email: validation message shows.
+- [ ] Submit a valid email: generic success message shows (same message even for unknown email).
+- [ ] If SMTP is not configured (dev): backend console prints `Email not configured. Subject: ...` and the reset link/text (non-production).
+- [ ] Open the reset link `/reset-password/:token`. Enter mismatched/weak passwords: validation errors show.
+- [ ] Submit a valid new password: success message appears and you are redirected to Login.
+- [ ] Log in with the new password: works. Old password no longer works.
+- [ ] Try the same reset link again: shows invalid/expired link error.
+- [ ] After password reset, an old logged-in session/token should be rejected (user is forced to log in again).
+
+## Editable profile and change password
+- [ ] Login and open Profile settings (donor/receiver/volunteer/admin).
+- [ ] Profile shows name/phone/area editable; email and roles/status are read-only.
+- [ ] Save invalid profile data (too short name, bad phone chars): error shown.
+- [ ] Save valid profile changes: success message shows and navbar/dashboard name updates.
+- [ ] Change password with wrong current password: backend error shown.
+- [ ] Change password with weak/new mismatch: validation error shown.
+- [ ] Change password with valid values: success shown, current session stays logged in.
+- [ ] Log in again in another browser/incognito with old password: fails. New password works.
+
 ## Donor flow
 - [ ] Login as donor. Sidebar links all open (Overview, Add Donation, My Listings, Incoming Requests, Pickup Schedule, Donation History, Impact Analytics, Profile). No dead links.
 - [ ] Add Donation: submit empty form -> validation errors. Fill valid form -> success message; listing appears in My Listings.
 - [ ] My Listings: edit title and save; delete a listing (confirm dialog).
 - [ ] Home/Browse shows the new active listing.
+
+## Image upload (Cloudinary or preset fallback)
+- [ ] On Add Donation, preset image dropdown works and preview updates.
+- [ ] If Cloudinary is NOT configured: upload control shows a friendly hint / preset fallback remains usable; creating donation with preset image works.
+- [ ] If Cloudinary IS configured: select an image file (>3 MB rejected, non-image rejected), upload shows "Uploading..." then preview appears.
+- [ ] Submit donation with uploaded image: listing shows uploaded image on Browse/Details/My Listings.
+- [ ] Edit a listing image from My Listings (preset or upload): saved image updates.
+- [ ] Broken image URL shows the neutral fallback block (no broken image icon).
 
 ## Receiver flow
 - [ ] Login as receiver. Sidebar links work (Overview, Browse Food, Nearby Donations, My Requests, Pickup Schedule, Donation History, Saved Listings, Profile).
@@ -54,6 +83,28 @@ Use two terminals (backend + frontend). Test with fresh accounts you create.
 - [ ] Receiver sees request Delivered and Pickup/History updated.
 - [ ] The collected donation no longer appears in public Browse/Home.
 
+## Notifications
+- [ ] Bell icon appears in dashboard topbar and public navbar when logged in.
+- [ ] Receiver creates a request: donor gets an in-app notification linking to Incoming Requests.
+- [ ] Donor approves/declines: receiver gets notification (approved also sends email when SMTP is configured).
+- [ ] Volunteer accepts: donor and receiver get notifications.
+- [ ] Volunteer collects: donor and receiver get notifications.
+- [ ] Volunteer delivers: donor and receiver get notifications (receiver email when SMTP configured).
+- [ ] Admin changes a role status: affected user gets notification (email when SMTP configured).
+- [ ] User logs in with a new self-assignable role: admins get notification.
+- [ ] Clicking a notification marks it read and navigates to its link.
+- [ ] "Mark all as read" clears unread badge.
+- [ ] Notifications page shows list, loading, empty, and error states.
+
+## Map and real distance
+- [ ] Add Donation form shows Area dropdown; selecting an area fills coordinates (place text can still be edited).
+- [ ] Donation with coordinates shows a map on the Details page.
+- [ ] Browse Food has List/Map toggle; Map view shows markers for donations with coordinates and popup links open details.
+- [ ] Receiver Nearby Donations has List/Map toggle and "Use my location" button.
+- [ ] "Use my location" asks permission only on click; denied/unsupported shows friendly message (no crash).
+- [ ] When location is allowed, nearby donations show real distance and are sorted by it; donations without coordinates still appear.
+- [ ] Donations without coordinates work normally in list/details (no map, stored km shown).
+
 ## Admin flow (use seeded admin account)
 - [ ] Login as Admin. Sidebar links work (Overview, User Management, Donor Verification, Receiver Verification, Food Listings, Donation Requests, Volunteer Management, Profile).
 - [ ] Overview shows stats.
@@ -61,6 +112,12 @@ Use two terminals (backend + frontend). Test with fresh accounts you create.
 - [ ] Donor/Receiver/Volunteer Verification pages show pending roles and approve/reject works.
 - [ ] Food Listings shows donations; remove works.
 - [ ] Donation Requests shows requests with status filter.
+
+## Impact analytics
+- [ ] Donor Impact Analytics loads real numbers (total donations, collected donations, requests received, approved, delivered, delivery rate).
+- [ ] Delivery rate shows 0% when there are no approved requests (no NaN/Infinity).
+- [ ] Monthly chart shows last 6 months based on createdAt.
+- [ ] Category breakdown shows real counts/percentages (no fake numbers).
 
 ## Error/edge cases
 - [ ] While logged in, delete the token from localStorage and click a protected action -> you are logged out and sent to /login (401 handling).

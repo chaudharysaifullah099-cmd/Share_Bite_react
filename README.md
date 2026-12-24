@@ -1,11 +1,23 @@
-# ShareBite
+﻿# ShareBite
 
 ShareBite is a MERN food-donation platform for Karachi. It connects food donors, receivers, volunteers, and admins so surplus food can be listed, requested, picked up, and delivered safely.
 
+## Features
+
+- Multi-role accounts (donor, receiver, volunteer, admin) with role selection at login and admin role verification.
+- Donation listing, browsing, search, category filter, saved listings, and donation details.
+- Request flow: receiver requests -> donor approves/declines -> volunteer accepts/collects/delivers.
+- Forgot-password and reset-password flow (email link; degrades gracefully when email is not configured).
+- Editable profile and change-password (other sessions are invalidated after password change).
+- Optional donation photo upload with Cloudinary signed uploads (falls back to preset images when not configured).
+- In-app notifications (bell + notifications page) with optional email for key events.
+- Map view (Leaflet + OpenStreetMap) for donations with coordinates and real-distance sorting using browser location (permission asked only on click).
+- Donor impact analytics based on real donation/request data.
+
 ## Roles and flow
 
-- **Donor**: lists surplus food (title, category, quantity, pickup time, place).
-- **Receiver**: browses active donations and requests food.
+- **Donor**: lists surplus food (title, category, quantity, pickup time, place, optional photo and map coordinates).
+- **Receiver**: browses active donations, views them on a map, and requests food.
 - **Donor**: approves or declines incoming requests for their own donations.
 - **Volunteer**: accepts an approved request, collects the food, and marks it delivered.
 - **Admin**: verifies/blocks roles, manages users, and reviews listings/requests.
@@ -21,15 +33,16 @@ ShareBite/
   backend/                 # Node/Express API (ES modules)
     config/                # MongoDB connection
     middleware/            # auth, role, sanitize
-    models/                # User, Donation, Request (Mongoose)
-    routes/                # auth, donations, requests, admin
+    models/                # User, Donation, Request, Notification (Mongoose)
+    routes/                # auth, donations, requests, admin, uploads, notifications
+    utils/                 # mailer, notify
     server.js
   frontend/                # React + Vite app
     public/images/         # static images
     src/
       api/                 # API client/helpers
       components/          # shared UI components
-      context/             # auth, donations, saved contexts
+      context/             # auth, donations, saved, notifications contexts
       hooks/               # localStorage hook
       Pages/               # public + dashboard pages
   docs/                    # audit, test checklist, deploy checklist
@@ -95,6 +108,14 @@ npm run build
 | `PORT` | Port for the backend server (default `5000`) |
 | `ADMIN_EMAIL` | Admin account email for the seed script |
 | `ADMIN_PASSWORD` | Admin account password for the seed script |
+| `SMTP_HOST` | SMTP server host for password reset / notification emails (optional; if missing, email is skipped and reset links are logged in non-production) |
+| `SMTP_PORT` | SMTP server port (optional) |
+| `SMTP_USER` | SMTP username (optional) |
+| `SMTP_PASS` | SMTP password (optional) |
+| `MAIL_FROM` | From address used for outgoing emails (optional) |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for signed donation photo uploads (optional) |
+| `CLOUDINARY_API_KEY` | Cloudinary API key for signed uploads (optional) |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret used to sign uploads (optional; never exposed to frontend) |
 
 ### Frontend (`frontend/.env`)
 
@@ -121,7 +142,11 @@ Use the accounts already present in your local/provided database if you have the
 | GET | `/api/health` | Public | Health check |
 | POST | `/api/auth/register` | Public | Register a new account |
 | POST | `/api/auth/login` | Public | Log in and select role |
+| POST | `/api/auth/forgot-password` | Public | Request a password reset link (generic response) |
+| POST | `/api/auth/reset-password` | Public | Reset password with a valid token |
 | GET | `/api/auth/me` | Logged in | Get current user from token |
+| PUT | `/api/auth/profile` | Logged in | Update own profile (name, phone, area) |
+| PUT | `/api/auth/password` | Logged in | Change password and return a new token |
 | GET | `/api/donations` | Public | List active donations (`?search=&category=`) |
 | GET | `/api/donations/mine` | Donor | List my donations |
 | GET | `/api/donations/:id` | Public | Get one donation |
@@ -137,6 +162,10 @@ Use the accounts already present in your local/provided database if you have the
 | PATCH | `/api/requests/:id/accept` | Volunteer | Accept an approved request |
 | PATCH | `/api/requests/:id/collect` | Volunteer | Mark collected |
 | PATCH | `/api/requests/:id/deliver` | Volunteer | Mark delivered |
+| GET | `/api/uploads/signature` | Donor | Get a Cloudinary signed upload payload |
+| GET | `/api/notifications` | Logged in | List latest notifications and unread count |
+| PATCH | `/api/notifications/read-all` | Logged in | Mark all notifications as read |
+| PATCH | `/api/notifications/:id/read` | Logged in | Mark one notification as read |
 | GET | `/api/admin/users` | Admin | List users (`?role=&status=&search=`) |
 | PATCH | `/api/admin/users/:id` | Admin | Verify/block a user role |
 | GET | `/api/admin/donations` | Admin | List all donations |

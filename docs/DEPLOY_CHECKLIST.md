@@ -1,4 +1,4 @@
-# ShareBite Deployment Checklist
+﻿# ShareBite Deployment Checklist
 
 Follow these steps in order. Do not deploy secrets to GitHub.
 
@@ -22,7 +22,9 @@ Follow these steps in order. Do not deploy secrets to GitHub.
 - [ ] Root directory: `backend`
 - [ ] Build command: `npm install`
 - [ ] Start command: `npm start`
-- [ ] Add environment variables: `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `PORT` (optional; host usually sets it), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- [ ] Add required environment variables: `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `PORT` (optional; host usually sets it), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- [ ] Add optional email variables (for forgot-password and notification emails): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
+- [ ] Add optional Cloudinary variables (for donation photo uploads): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 - [ ] Deploy and check logs for "MongoDB connected" and "Server running".
 - [ ] Test the backend health URL: `https://<your-backend>/api/health` should return `{ "status": "ok" }`.
 
@@ -56,6 +58,11 @@ Follow these steps in order. Do not deploy secrets to GitHub.
 - [ ] Test login (donor/receiver/volunteer/admin).
 - [ ] Test creating a donation.
 - [ ] Test requesting, approving, accepting, collecting, delivering.
+- [ ] Test forgot password/reset password (if SMTP is configured).
+- [ ] Test profile edit and password change.
+- [ ] Test donation photo upload (if Cloudinary is configured) and preset image fallback.
+- [ ] Test notifications bell and notifications page.
+- [ ] Test map view and "Use my location" distance sorting.
 - [ ] Test admin verification and user management screens.
 - [ ] Test a wrong URL on the frontend (SPA rewrite should show the app 404 page).
 - [ ] Test `/api/health` on the backend.
@@ -65,3 +72,5 @@ Follow these steps in order. Do not deploy secrets to GitHub.
 - Free hosts may sleep when idle. The first request after sleep can take about a minute.
 - If the frontend shows CORS errors, double-check `CLIENT_ORIGIN` matches the real frontend URL exactly.
 - If API calls fail, confirm `VITE_API_URL` points to the deployed backend `/api`.
+- If SMTP is not configured, password reset emails are not sent (the API still returns the generic response) and non-production server logs print the reset link text.
+- If Cloudinary is not configured, donation photo upload is hidden/disabled and preset images still work.

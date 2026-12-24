@@ -28,7 +28,9 @@ function AddDonation() {
     category: 'Bakery',
     quantity: '',
     pickup: '',
+    areaName: '',
     address: '',
+    km: '',
     description: '',
     img: '/images/card1.jpg',
     lat: null,
@@ -52,6 +54,18 @@ function AddDonation() {
       }
       return next
     })
+  }
+
+  const onAreaChange = (e) => {
+    const areaName = e.target.value
+    const selected = karachiAreas.find((a) => a.name === areaName)
+    setForm((prev) => ({
+      ...prev,
+      areaName,
+      lat: selected ? selected.lat : null,
+      lng: selected ? selected.lng : null,
+      address: prev.address || (selected ? selected.name : ''),
+    }))
   }
 
   const handleImageUpload = async (e) => {
@@ -120,13 +134,14 @@ function AddDonation() {
 
     setLoading(true)
     try {
+      const kmValue = form.km === '' ? 0 : Number(form.km)
       const payload = {
         title: form.title.trim(),
         category: form.category,
         quantity: form.quantity.trim(),
         pickup: form.pickup.trim(),
-        place: form.address.split(',')[0].trim() || 'Karachi',
-        km: 0,
+        place: form.address.split(',')[0].trim() || form.areaName || 'Karachi',
+        km: Number.isFinite(kmValue) && kmValue >= 0 ? kmValue : 0,
         img: form.img,
         description: form.description.trim(),
       }
@@ -141,7 +156,9 @@ function AddDonation() {
         category: 'Bakery',
         quantity: '',
         pickup: '',
+        areaName: '',
         address: '',
+        km: '',
         description: '',
         img: '/images/card1.jpg',
         lat: null,
@@ -192,8 +209,23 @@ function AddDonation() {
               <input id="pickup" name="pickup" className="form-control" placeholder="e.g. Today, 7:00 PM" value={form.pickup} onChange={onChange} />
               {errors.pickup ? <div className="input-error">{errors.pickup}</div> : null}
             </div>
+            <div className="col-12 col-md-6">
+              <label htmlFor="areaName" className="form-label">Area</label>
+              <select id="areaName" name="areaName" className="form-select" value={form.areaName} onChange={onAreaChange}>
+                <option value="">Select an area (optional)</option>
+                {karachiAreas.map((area) => (
+                  <option key={area.name} value={area.name}>{area.name}</option>
+                ))}
+              </select>
+              <div className="small-note mt-2 mb-0">Choosing an area adds map coordinates automatically.</div>
+            </div>
+            <div className="col-12 col-md-6">
+              <label htmlFor="km" className="form-label">Distance (km, optional)</label>
+              <input id="km" name="km" type="number" min="0" step="0.1" className="form-control" placeholder="e.g. 2.5" value={form.km} onChange={onChange} />
+              <div className="small-note mt-2 mb-0">Optional. Real distance is used when location is available.</div>
+            </div>
             <div className="col-12">
-              <label htmlFor="address" className="form-label">Pickup address</label>
+              <label htmlFor="address" className="form-label">Pickup address / place</label>
               <input id="address" name="address" className="form-control" placeholder="e.g. Al-Noor Bakery, Block 5, Clifton, Karachi" value={form.address} onChange={onChange} />
               {errors.address ? <div className="input-error">{errors.address}</div> : null}
             </div>
