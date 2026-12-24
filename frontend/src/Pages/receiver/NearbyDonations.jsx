@@ -1,9 +1,9 @@
-﻿import { useContext, useMemo, useState } from 'react'
+﻿import { Suspense, lazy, useContext, useMemo, useState } from 'react'
 import { DonationsContext } from '../../context/DonationsContext'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
 import Icon from '../../components/Icon'
-import MapView from '../../components/MapView'
+const MapView = lazy(() => import('../../components/MapView'))
 import { AuthContext } from '../../context/AuthContext'
 import { createRequest } from '../../api/requestsApi'
 import { haversineKm, formatKm } from '../../utils/geo'
@@ -100,7 +100,9 @@ function NearbyDonations() {
       {!loading && !error && view === 'map' ? (
         <div>
           {mapMarkers.length === 0 ? <div className="alert alert-info mb-3">No donations with map coordinates available right now.</div> : null}
-          <MapView markers={mapMarkers} height={420} />
+          <Suspense fallback={<p className="text-muted small">Loading map...</p>}>
+            <MapView markers={mapMarkers} height={420} />
+          </Suspense>
         </div>
       ) : null}
 

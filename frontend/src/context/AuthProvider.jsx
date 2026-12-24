@@ -38,9 +38,14 @@ function AuthProvider({ children }) {
   }, [setSession])
 
   useEffect(() => {
+    let handled = false
     const handleUnauthorized = () => {
+      if (handled) return
+      handled = true
       setSession(null)
-      window.location.assign('/login')
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
     }
     window.addEventListener('sharebite:unauthorized', handleUnauthorized)
     return () => window.removeEventListener('sharebite:unauthorized', handleUnauthorized)

@@ -7,7 +7,7 @@ export async function sendMail({ to, subject, text, html }) {
     if (process.env.NODE_ENV !== 'production' && text) {
       console.log(text)
     }
-    return
+    return { ok: false, skipped: true }
   }
 
   try {
@@ -28,7 +28,9 @@ export async function sendMail({ to, subject, text, html }) {
       text,
       html,
     })
+    return { ok: true, skipped: false }
   } catch (error) {
     console.error('Email send failed:', error.message)
+    return { ok: false, skipped: false, error: error.message }
   }
 }

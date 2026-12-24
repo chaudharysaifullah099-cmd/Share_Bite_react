@@ -124,6 +124,7 @@ router.post('/login', async (req, res) => {
             type: 'role_requested',
             message: `${user.name} wants to become a ${activeRole}`,
             link: adminLinks[activeRole] || '/admin/user-management',
+            actor: user._id,
           })
         )
       )
@@ -166,12 +167,16 @@ router.get('/me', protect, (req, res) => {
   })
 })
 
+const skipRateLimitForE2E = () =>
+  process.env.NODE_ENV !== 'production' && process.env.E2E_SKIP_RATE_LIMIT === 'true'
+
 const forgotPasswordLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many requests, please try again later.' },
+  skip: skipRateLimitForE2E,
 })
 
 const resetPasswordLimiter = rateLimit({
@@ -180,6 +185,7 @@ const resetPasswordLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many requests, please try again later.' },
+  skip: skipRateLimitForE2E,
 })
 
 const hashResetToken = (token) =>
@@ -296,8 +302,10 @@ router.put('/password', protect, async (req, res) => {
     user.passwordChangedAt = new Date()
     await user.save()
 
+    // Issue the new token one second after the passwordChangedAt second boundary
+    // so the middleware comparison (> decoded.iat) accepts it but rejects old tokens.
     const token = jwt.sign(
-      { id: user._id, role: req.user.role },
+      { id: user._id, role: req.user.role, iat: Math.floor(Date.now() / 1000) + 1 },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     )

@@ -68,3 +68,37 @@ Scope: read every frontend `src` page/component/context/api/hook and every backe
 - `frontend/src/Pages/donor/MyListings.jsx`
 - `frontend/src/context/DonationsContext.js`
 - `docs/AUDIT.md`
+
+## Round 2 (post-feature review)
+
+Date: 2026-04-04 (local code review; no live MongoDB/SMTP/Cloudinary runtime).
+
+### Bugs found and fixes
+
+1. **Password-change token invalidation used mixed units (iat seconds vs Date ms).**
+   - Risk: boundary mismatch could accept/reject tokens incorrectly around the password-change second.
+   - Fix: `backend/middleware/auth.js` now compares seconds-to-seconds: `Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat` => reject with 401.
+   - Fix: `backend/routes/auth.js` `PUT /auth/password` now signs the returned token with `iat: Math.floor(Date.now() / 1000) + 1` after setting `passwordChangedAt = new Date()`, so the new token is accepted while older tokens are rejected. Reset-password still invalidates old tokens by setting `passwordChangedAt`; user logs in again and receives a fresh token.
+
+2. **Notifications could theoretically target the acting user in multi-role edge cases.**
+   - Risk: spec requires no notification for the person who did the action.
+   - Fix: `backend/utils/notify.js` accepts optional `actor` and no-ops when `actor === user` (also no-ops on missing user/role/message). All notify call sites now pass `actor: req.user._id` (or the acting user on login role self-assign).
+
+3. **Auth 401 redirect handler was not idempotent.**
+   - Risk: multiple 401 events could trigger repeated redirects.
+   - Fix: `frontend/src/context/AuthProvider.jsx` guards the unauthorized handler so it runs once and only redirects when not already on `/login`.
+
+### Checks reviewed (no code bug found)
+
+- **notify() safety:** wrapped in try/catch, never throws into routes; email only attempted when `email=true` and SMTP host is configured; no secrets/other-user emails in messages.
+- **Notification targeting/visibility:** request/approve/accept/collect/deliver/admin-status/login-role-request call sites use correct target user IDs and role values; notifications are queried/marked by owner user + role (`GET`/`read-all`) and marked read by owner (`findOne({ _id, user })`).
+- **Notifications route:** ObjectId validated for `/:id/read`; ownership enforced; unread count uses same filter as list.
+- **NotificationsProvider:** interval is created only when logged in, cleared in effect cleanup, visibilitychange listener removed on cleanup, refresh skipped when hidden/no user; 401 logout handled by global AuthProvider handler (idempotent).
+- **Forgot/reset password:** token generated with `crypto.randomBytes`, only SHA-256 hash stored/compared; expiry enforced (`$gt: new Date()`); forgot-password always returns generic 200 and does not reveal email existence; reset-password returns generic invalid/expired message for bad token; sanitize middleware only strips `$`/`.` keys from objects and does not alter string token values.
+- **Upload flow:** frontend validates image type and 3MB max; handles 503 signature-not-configured; handles Cloudinary upload error response / missing `secure_url`; backend accepts only preset local images or `https://res.cloudinary.com/...` URLs.
+- **Map:** `MapView` removes map in effect cleanup (`map.remove()`), safe for StrictMode remount; marker icons imported from Leaflet assets for Vite; invalid/missing coordinates filtered out; details/list/nearby only render markers/maps for valid numeric lat/lng.
+- **Donation coords/km:** backend enforces lat/lng both-present-or-both-missing, numeric ranges, and km >= 0 (optional).
+
+### Not tested
+
+- No live MongoDB/SMTP/Cloudinary runtime tests were executed in this environment. No DB data was created.

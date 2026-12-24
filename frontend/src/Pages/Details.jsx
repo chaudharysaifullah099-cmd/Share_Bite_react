@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { Suspense, lazy, useContext, useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { SavedContext } from '../context/SavedContext'
 import { AuthContext } from '../context/AuthContext'
@@ -6,7 +6,7 @@ import { getDonation } from '../api/donationsApi'
 import { createRequest } from '../api/requestsApi'
 import Icon from '../components/Icon'
 import StatusBadge from '../components/StatusBadge'
-import MapView from '../components/MapView'
+const MapView = lazy(() => import('../components/MapView'))
 
 function Details() {
   const { id } = useParams()
@@ -145,7 +145,9 @@ function Details() {
             {typeof item.lat === 'number' && typeof item.lng === 'number' ? (
               <div className="mb-4">
                 <h2 className="h6 mb-2" style={{ color: '#1f352b', fontWeight: 700 }}>Pickup location</h2>
-                <MapView markers={[{ lat: item.lat, lng: item.lng, title: item.title }]} height={260} />
+                <Suspense fallback={<p className="text-muted small">Loading map...</p>}>
+                  <MapView markers={[{ lat: item.lat, lng: item.lng, title: item.title }]} height={260} />
+                </Suspense>
               </div>
             ) : null}
 

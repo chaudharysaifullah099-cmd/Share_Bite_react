@@ -68,6 +68,7 @@ router.post('/', protect, authorize('receiver'), async (req, res) => {
       type: 'request_created',
       message: `${req.user.name} requested ${donation.title}`,
       link: '/donor/incoming-requests',
+      actor: req.user._id,
     })
 
     const created = await withDetails(DonationRequest.findById(request._id))
@@ -165,6 +166,7 @@ router.patch('/:id', protect, authorize('donor'), async (req, res) => {
       message: `Your request for ${donation.title} was ${status.toLowerCase()}`,
       link: '/receiver/my-requests',
       email: status === 'Approved',
+      actor: req.user._id,
     })
 
     const updated = await withDetails(DonationRequest.findById(request._id))
@@ -200,6 +202,7 @@ router.patch('/:id/accept', protect, authorize('volunteer'), async (req, res) =>
         type: 'request_accepted',
         message: `${req.user.name} accepted the pickup for ${donationTitle}`,
         link: '/donor/pickup-schedule',
+        actor: req.user._id,
       })
     }
     if (receiverId) {
@@ -209,6 +212,7 @@ router.patch('/:id/accept', protect, authorize('volunteer'), async (req, res) =>
         type: 'request_accepted',
         message: `${req.user.name} accepted the pickup for ${donationTitle}`,
         link: '/receiver/pickup-schedule',
+        actor: req.user._id,
       })
     }
 
@@ -246,6 +250,7 @@ router.patch('/:id/collect', protect, authorize('volunteer'), async (req, res) =
         type: 'request_collected',
         message: `${donationTitle} has been collected by ${req.user.name}`,
         link: '/receiver/pickup-schedule',
+        actor: req.user._id,
       })
     }
     if (donorId) {
@@ -255,6 +260,7 @@ router.patch('/:id/collect', protect, authorize('volunteer'), async (req, res) =
         type: 'request_collected',
         message: `${donationTitle} has been collected by ${req.user.name}`,
         link: '/donor/pickup-schedule',
+        actor: req.user._id,
       })
     }
 
@@ -290,6 +296,7 @@ router.patch('/:id/deliver', protect, authorize('volunteer'), async (req, res) =
         message: `${donationTitle} was delivered`,
         link: '/receiver/donation-history',
         email: true,
+        actor: req.user._id,
       })
     }
     if (donorId) {
@@ -299,6 +306,7 @@ router.patch('/:id/deliver', protect, authorize('volunteer'), async (req, res) =
         type: 'request_delivered',
         message: `${donationTitle} was delivered`,
         link: '/donor/donation-history',
+        actor: req.user._id,
       })
     }
 

@@ -100,6 +100,7 @@ router.patch('/users/:id', async (req, res) => {
       message: `Your ${role} account is now ${status}`,
       link: roleOverviewLinks[role] || '/',
       email: true,
+      actor: req.user._id,
     })
 
     res.json({

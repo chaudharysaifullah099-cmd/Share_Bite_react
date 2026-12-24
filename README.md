@@ -181,8 +181,31 @@ Use the accounts already present in your local/provided database if you have the
 - `npm run seed:admin` - create/update the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
 - `npm run setup:collections` - create/validate MongoDB collections
 - `npm run seed:donations` - seed sample donations (only if you need demo data)
+- `npm run check:env` - prints only `set` / `missing` / `too short` for env var names (never values) and a feature summary
+- `npm run test:mail -- you@example.com` - sends a short SMTP test email (reports when SMTP is not configured)
+- `npm run e2e` - local end-to-end API test (creates its own test accounts/data and cleans them up). Run only against a local backend.
+- `npm run cleanup:demo` - dry run: shows how many demo/test records would be removed (only `@example.com` / `@sharebite.test`, never admin)
+- `npm run cleanup:demo -- --confirm` - actually deletes those demo/test records after dry-run review
 
 Note: `migrateRoles.js` was a one-time migration and is already done; do not run it as part of normal setup.
+
+### Local E2E test (safe)
+
+Run the backend with rate limiting skipped **only for local testing**:
+
+```powershell
+cd backend
+$env:E2E_SKIP_RATE_LIMIT='true'; npm run dev
+```
+
+In another terminal:
+
+```powershell
+cd backend
+npm run e2e
+```
+
+Do **not** set `E2E_SKIP_RATE_LIMIT` on the live host. In production the server refuses to start if it is set.
 
 ### Frontend
 

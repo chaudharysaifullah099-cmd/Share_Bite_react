@@ -24,6 +24,16 @@ if (!process.env.JWT_SECRET) {
 }
 if (!process.env.CLIENT_ORIGIN) startupProblems.push('CLIENT_ORIGIN is missing')
 
+const e2eSkipRateLimit = process.env.E2E_SKIP_RATE_LIMIT === 'true'
+if (e2eSkipRateLimit && process.env.NODE_ENV === 'production') {
+  console.error('Startup check failed:')
+  console.error('- E2E_SKIP_RATE_LIMIT must not be enabled in production')
+  process.exit(1)
+}
+if (e2eSkipRateLimit) {
+  console.warn('Warning: E2E_SKIP_RATE_LIMIT is enabled. Rate limiting is skipped for local end-to-end testing only.')
+}
+
 if (startupProblems.length > 0) {
   console.error('Startup check failed:')
   for (const problem of startupProblems) console.error(`- ${problem}`)
@@ -50,12 +60,16 @@ app.use(sanitize)
 
 const rateLimitMessage = { message: 'Too many requests, please try again later.' }
 
+const skipRateLimitForE2E = () =>
+  process.env.NODE_ENV !== 'production' && process.env.E2E_SKIP_RATE_LIMIT === 'true'
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: rateLimitMessage,
+  skip: skipRateLimitForE2E,
 })
 
 const registerLimiter = rateLimit({
@@ -64,6 +78,7 @@ const registerLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: rateLimitMessage,
+  skip: skipRateLimitForE2E,
 })
 
 const apiLimiter = rateLimit({
@@ -72,7 +87,8 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: rateLimitMessage,
-  skip: (req) => req.path === '/auth/login' || req.path === '/auth/register',
+  skip: (req) =>
+    skipRateLimitForE2E() || req.path === '/auth/login' || req.path === '/auth/register',
 })
 
 app.get('/', (_req, res) => {

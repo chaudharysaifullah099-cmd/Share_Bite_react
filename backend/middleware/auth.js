@@ -20,7 +20,7 @@ export const protect = async (req, res, next) => {
       return res.status(401).json({ message: 'User no longer exists' })
     }
 
-    if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
+    if (user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat) {
       return res.status(401).json({ message: 'Password was changed, please log in again' })
     }
 

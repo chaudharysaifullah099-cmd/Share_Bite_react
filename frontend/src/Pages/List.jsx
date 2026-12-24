@@ -1,10 +1,10 @@
-﻿import { useState, useRef, useContext, useMemo } from 'react'
+﻿import { Suspense, lazy, useState, useRef, useContext, useMemo } from 'react'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'
 import { categories } from '../Data/data'
 import Icon from '../components/Icon'
-import MapView from '../components/MapView'
+const MapView = lazy(() => import('../components/MapView'))
 
 function List() {
   const [search, setSearch] = useState('')
@@ -119,7 +119,9 @@ function List() {
               {mapMarkers.length === 0 ? (
                 <div className="alert alert-info mb-3">No donations with map coordinates in this view.</div>
               ) : null}
-              <MapView markers={mapMarkers} height={420} />
+              <Suspense fallback={<p className="text-muted small">Loading map...</p>}>
+                <MapView markers={mapMarkers} height={420} />
+              </Suspense>
             </div>
           ) : (
             <div className="row g-4">

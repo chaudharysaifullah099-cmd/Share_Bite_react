@@ -125,3 +125,10 @@ Use two terminals (backend + frontend). Test with fresh accounts you create.
 - [ ] Open a protected page while logged out -> redirected to /login.
 - [ ] Images that fail to load show a neutral fallback block (no broken image icon).
 - [ ] Buttons show disabled/loading state during requests; backend errors display on screen.
+
+## Local scripts (safe order)
+- [ ] `cd backend` then `npm run check:env` (shows only set/missing/too short; no values).
+- [ ] Start backend for local e2e with rate limit skip only in non-production PowerShell session: `$env:E2E_SKIP_RATE_LIMIT='true'; npm run dev`
+- [ ] In another terminal run `npm run e2e` (uses only e2e*@example.com test accounts and cleans up what it created).
+- [ ] Run `npm run cleanup:demo` (dry run) and only then `npm run cleanup:demo -- --confirm` if counts look right.
+- [ ] Run `npm run test:mail you@example.com` only when SMTP is configured.

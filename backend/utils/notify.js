@@ -2,8 +2,11 @@
 import User from '../models/User.js'
 import { sendMail } from './mailer.js'
 
-export async function notify({ user, role, type, message, link, email = false }) {
+export async function notify({ user, role, type, message, link, email = false, actor = null }) {
   try {
+    if (!user || !role || !message) return
+    if (actor && String(actor) === String(user)) return
+
     await Notification.create({
       user,
       role,

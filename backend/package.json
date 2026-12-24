@@ -9,7 +9,11 @@
     "start": "node server.js",
     "setup:collections": "node setupCollections.js",
     "seed:donations": "node seedDonations.js",
-    "seed:admin": "node seedAdmin.js"
+    "seed:admin": "node seedAdmin.js",
+    "check:env": "node scripts/checkEnv.js",
+    "test:mail": "node scripts/testMail.js",
+    "e2e": "node scripts/e2e.js",
+    "cleanup:demo": "node scripts/cleanupDemoData.js"
   },
   "keywords": [],
   "author": "",
