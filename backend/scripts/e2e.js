@@ -303,7 +303,7 @@ async function main() {
     const same = existing.status === 200 && missing.status === 200 && existing.data?.message === missing.data?.message
     logResult(same, 'Forgot-password returns same generic 200 for existing/non-existing', existing.status)
 
-    // Plant a known reset token directly in DB (cleanup-only DB access).
+    // Plant a known reset token directly in DB (uses the script's existing mongoose connection).
     resetToken = crypto.randomBytes(32).toString('hex')
     const tokenHash = crypto.createHash('sha256').update(resetToken).digest('hex')
     await User.updateOne(
@@ -312,17 +312,27 @@ async function main() {
     )
 
     const reset = await request('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'ResetPass1234' } })
-    logResult(reset.status === 200, 'Reset-password succeeds with planted token', reset.status)
+    logResult(reset.status === 200, 'Reset-password with planted valid token returns 200', reset.status)
 
     const oldAfterReset = await request('/auth/login', { method: 'POST', body: { email: account1Email, password: 'NewPass1234', role: 'donor' } })
-    logResult(oldAfterReset.status === 401, 'Old password fails after reset', oldAfterReset.status)
+    logResult(oldAfterReset.status === 401, 'Old password no longer works after reset', oldAfterReset.status)
 
     const newAfterReset = await request('/auth/login', { method: 'POST', body: { email: account1Email, password: 'ResetPass1234', role: 'donor' } })
     if (newAfterReset.data?.token) donorToken = newAfterReset.data.token
     logResult(newAfterReset.status === 200, 'New password works after reset', newAfterReset.status)
 
     const reuse = await request('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'AnotherPass1234' } })
-    logResult(reuse.status === 400, 'Reset token cannot be reused', reuse.status)
+    logResult(reuse.status === 400, 'Same reset token cannot be used again (400)', reuse.status)
+
+    // Plant an expired token (expiry in the past) and confirm it is rejected.
+    const expiredToken = crypto.randomBytes(32).toString('hex')
+    const expiredTokenHash = crypto.createHash('sha256').update(expiredToken).digest('hex')
+    await User.updateOne(
+      { email: account1Email.toLowerCase() },
+      { $set: { resetPasswordToken: expiredTokenHash, resetPasswordExpires: new Date(Date.now() - 60 * 1000) } }
+    )
+    const expiredReset = await request('/auth/reset-password', { method: 'POST', body: { token: expiredToken, password: 'ExpiredPass1234' } })
+    logResult(expiredReset.status === 400, 'Expired reset token returns 400', expiredReset.status)
   })
 
   await safe('admin block/unblock test (only if admin creds are set)', async () => {
@@ -370,29 +380,38 @@ async function main() {
 }
 
 async function cleanup() {
-  if (!process.env.MONGO_URI) {
-    console.log('Cleanup skipped: MONGO_URI is missing.')
+  if (createdUserIds.length === 0) {
+    console.log('Cleanup skipped: no test users were created.')
     return
   }
-  await mongoose.connect(process.env.MONGO_URI)
-  try {
-    const userIds = createdUserIds.map((id) => new mongoose.Types.ObjectId(String(id)))
-    const donations = await Donation.find({ donor: { $in: userIds } }).select('_id')
-    const donationIds = donations.map((d) => d._id)
-    const requestsByUsers = await DonationRequest.find({
-      $or: [{ receiver: { $in: userIds } }, { volunteer: { $in: userIds } }, { donation: { $in: donationIds } }],
-    }).select('_id')
-    const requestIds = requestsByUsers.map((r) => r._id)
+  const userIds = createdUserIds.map((id) => new mongoose.Types.ObjectId(String(id)))
+  const donations = await Donation.find({ donor: { $in: userIds } }).select('_id')
+  const donationIds = donations.map((d) => d._id)
+  const requestsByUsers = await DonationRequest.find({
+    $or: [{ receiver: { $in: userIds } }, { volunteer: { $in: userIds } }, { donation: { $in: donationIds } }],
+  }).select('_id')
+  const requestIds = requestsByUsers.map((r) => r._id)
 
-    const notifResult = await Notification.deleteMany({ user: { $in: userIds } })
-    const reqResult = await DonationRequest.deleteMany({ _id: { $in: requestIds } })
-    const donResult = await Donation.deleteMany({ _id: { $in: donationIds } })
-    const userResult = await User.deleteMany({ _id: { $in: userIds } })
+  const notifResult = await Notification.deleteMany({ user: { $in: userIds } })
+  const reqResult = await DonationRequest.deleteMany({ _id: { $in: requestIds } })
+  const donResult = await Donation.deleteMany({ _id: { $in: donationIds } })
+  const userResult = await User.deleteMany({ _id: { $in: userIds } })
 
-    console.log(`Cleanup removed: notifications=${notifResult.deletedCount || 0}, requests=${reqResult.deletedCount || 0}, donations=${donResult.deletedCount || 0}, users=${userResult.deletedCount || 0}`)
-  } finally {
-    await mongoose.disconnect()
-  }
+  console.log(`Cleanup removed: notifications=${notifResult.deletedCount || 0}, requests=${reqResult.deletedCount || 0}, donations=${donResult.deletedCount || 0}, users=${userResult.deletedCount || 0}`)
+}
+
+const mongoUri = process.env.MONGO_URI
+if (!mongoUri) {
+  console.error('FAIL [ERR] MONGO_URI is missing. Set MONGO_URI in backend/.env before running the E2E script.')
+  process.exit(1)
+}
+
+try {
+  await mongoose.connect(mongoUri)
+  console.log('MongoDB connected for E2E.')
+} catch (error) {
+  console.error(`FAIL [ERR] MongoDB connection failed before tests - ${error.message}`)
+  process.exit(1)
 }
 
 try {
@@ -406,6 +425,14 @@ try {
   } catch (error) {
     failures += 1
     console.log(`FAIL [ERR] Cleanup failed - ${error.message}`)
+  } finally {
+    try {
+      await mongoose.disconnect()
+      console.log('MongoDB disconnected.')
+    } catch (error) {
+      failures += 1
+      console.log(`FAIL [ERR] MongoDB disconnect failed - ${error.message}`)
+    }
   }
 }
 
