@@ -1,7 +1,9 @@
-﻿import { Suspense, lazy, useState, useRef, useContext, useMemo } from 'react'
+﻿import { Suspense, lazy, useState, useRef, useContext, useMemo, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'
+import { AuthContext } from '../context/AuthContext'
 import { categories } from '../Data/data'
 import Icon from '../components/Icon'
 const MapView = lazy(() => import('../components/MapView'))
@@ -13,6 +15,17 @@ function List() {
   const searchRef = useRef(null)
   const { savedIds, toggleSaved } = useContext(SavedContext)
   const { donations, loading, error, reload } = useContext(DonationsContext)
+  const { user } = useContext(AuthContext)
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const handleToggleSave = useCallback((id) => {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname, message: 'Please log in to save donations.' } })
+      return
+    }
+    toggleSaved(id)
+  }, [user, navigate, location.pathname, toggleSaved])
 
   // useMemo: the list is re-calculated only when the search text or category changes.
   const filtered = useMemo(() => {
@@ -130,7 +143,7 @@ function List() {
                   <DonationCard
                     item={item}
                     saved={savedIds.includes(item._id)}
-                    onToggle={toggleSaved}
+                    onToggle={handleToggleSave}
                   />
                 </div>
               ))}

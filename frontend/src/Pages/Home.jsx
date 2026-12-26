@@ -1,15 +1,27 @@
-import { useState, useEffect, useContext } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useContext, useCallback } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import DonationCard from '../components/DonationCard'
 import { SavedContext } from '../context/SavedContext'
 import { DonationsContext } from '../context/DonationsContext'
+import { AuthContext } from '../context/AuthContext'
 import Icon from '../components/Icon'
 
 function Home() {
   const [now, setNow] = useState(new Date())
   const { savedIds, toggleSaved } = useContext(SavedContext)
   const { donations, loading, error, reload } = useContext(DonationsContext)
+  const { user } = useContext(AuthContext)
+  const navigate = useNavigate()
+  const location = useLocation()
   const items = donations.slice(0, 3)
+
+  const handleToggleSave = useCallback((id) => {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname, message: 'Please log in to save donations.' } })
+      return
+    }
+    toggleSaved(id)
+  }, [user, navigate, location.pathname, toggleSaved])
 
   // Live clock. The cleanup stops the timer when we leave this page.
   useEffect(() => {
@@ -153,7 +165,7 @@ function Home() {
                   <DonationCard
                     item={item}
                     saved={savedIds.includes(item._id)}
-                    onToggle={toggleSaved}
+                    onToggle={handleToggleSave}
                   />
                 </div>
               ))}

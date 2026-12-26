@@ -54,7 +54,7 @@ function App() {
       <Route path="/" element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="list" element={<List />} />
-        <Route path="saved" element={<Saved />} />
+        <Route path="saved" element={<ProtectedRoute redirectMessage="Please log in to save donations."><Saved /></ProtectedRoute>} />
         <Route path="about" element={<About />} />
         <Route path="details/:id" element={<Details />} />
         <Route path="how-it-works" element={<HowItWorks />} />

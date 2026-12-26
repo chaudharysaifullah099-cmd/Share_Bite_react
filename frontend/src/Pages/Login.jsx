@@ -48,7 +48,7 @@ function Login() {
       // The backend checks the password and sets the selected role for this account.
       const user = await login(form.email.trim(), form.password, form.role)
       const from = location.state?.from
-      if (typeof from === 'string' && from.startsWith('/') && user.role === 'receiver') {
+      if (typeof from === 'string' && from.startsWith('/')) {
         navigate(from, { replace: true })
       } else {
         navigate(`/${user.role}/overview`)

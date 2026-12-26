@@ -1,5 +1,5 @@
 import { Suspense, lazy, useContext, useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { SavedContext } from '../context/SavedContext'
 import { AuthContext } from '../context/AuthContext'
 import { getDonation } from '../api/donationsApi'
@@ -11,6 +11,7 @@ const MapView = lazy(() => import('../components/MapView'))
 function Details() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { savedIds, toggleSaved } = useContext(SavedContext)
   const { user, token } = useContext(AuthContext)
   const [item, setItem] = useState(null)
@@ -166,7 +167,13 @@ function Details() {
               <button
                 type="button"
                 className={saved ? 'btn btn-brand-outline' : 'btn btn-soft'}
-                onClick={() => toggleSaved(item._id)}
+                onClick={() => {
+                  if (!user) {
+                    navigate('/login', { state: { from: location.pathname, message: 'Please log in to save donations.' } })
+                    return
+                  }
+                  toggleSaved(item._id)
+                }}
               >
                 <Icon name="bookmark" size={16} />
                 {saved ? 'Saved' : 'Save listing'}
